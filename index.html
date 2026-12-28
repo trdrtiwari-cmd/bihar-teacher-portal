@@ -13,6 +13,10 @@
     .tds-grid-table { width: 100%; border-collapse: collapse; font-size: 10px; }
     .tds-grid-table th, .tds-grid-table td { border: 1px solid #1e293b; padding: 2.5px 3.5px; text-align: right; }
     .tds-grid-table th { background: #f1f5f9; text-align: center; font-weight: 700; }
+    .asset-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .asset-table th, .asset-table td { border: 1px solid #334155; padding: 4px 6px; text-align: center; vertical-align: middle; }
+    .asset-table th { background: #f1f5f9; font-weight: 700; }
+    .asset-table td.desc-cell { text-align: left; }
     @media print {
       @page { size: A4 portrait; margin: 8mm; }
       body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
@@ -75,15 +79,17 @@
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">DA Rate (%)</label><input id="cDaPct" type="number" step="0.5" value="58" class="calc-in w-full px-3 py-2 border rounded-lg" /></div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">HRA Rate (%)</label>
-              <select id="cHraPct" class="calc-in w-full px-3 py-2 border rounded-lg bg-white">
+              <input id="cHraPct" type="number" step="0.5" value="5" list="hraPresets" placeholder="e.g. 5, 7.5, 8, 16" class="calc-in w-full px-3 py-2 border rounded-lg bg-white" />
+              <datalist id="hraPresets">
                 <option value="4">4% (Rural)</option>
-                <option value="5" selected>5% (Rural / Updated)</option>
+                <option value="5">5% (Rural / Updated)</option>
                 <option value="6">6% (Semi-Urban)</option>
+                <option value="7.5">7.5%</option>
                 <option value="8">8% (Urban / District HQ)</option>
                 <option value="10">10% (Other Cities)</option>
                 <option value="16">16% (Patna / Metro)</option>
                 <option value="20">20% (Special)</option>
-              </select>
+              </datalist>
             </div>
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">Medical Allowance (₹)</label><input id="cMed" type="number" value="1000" class="calc-in w-full px-3 py-2 border rounded-lg" /></div>
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">Other Allowance (₹)</label><input id="cOtherAllow" type="number" value="0" class="calc-in w-full px-3 py-2 border rounded-lg" /></div>
@@ -163,6 +169,8 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 text-xs">
+          <div class="sm:col-span-2"><label class="block text-slate-500 mb-1 font-semibold text-indigo-700">Issuing Institution / Header Title</label><input id="sInst" value="HRMS, GOVT. OF BIHAR" class="slip-in w-full px-2.5 py-1.5 border border-indigo-200 rounded-lg font-semibold" /></div>
+          <div class="sm:col-span-2"><label class="block text-slate-500 mb-1 font-semibold text-indigo-700">Institution Sub-Header / Address (Optional)</label><input id="sInstSub" placeholder="e.g. K.S. +2 HIGH SCHOOL, RAMAULI, MADHUBANI" class="slip-in w-full px-2.5 py-1.5 border border-indigo-200 rounded-lg" /></div>
           <div><label class="block text-slate-500 mb-1">Pay-Slip Month (e.g. 2025-Dec)</label><input id="sMonth" value="2025-Dec" class="slip-in w-full px-2.5 py-1.5 border rounded-lg font-semibold" /></div>
           <div><label class="block text-slate-500 mb-1">Employee Code</label><input id="sEmpId" value="40215699" class="slip-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
           <div><label class="block text-slate-500 mb-1">Employee Name</label><input id="sName" value="MANISH KUMAR SONI" class="slip-in w-full px-2.5 py-1.5 border rounded-lg font-semibold" /></div>
@@ -281,58 +289,70 @@
       <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
           <div>
-            <h2 class="text-lg font-bold text-slate-900">Declaration of Assets &amp; Liabilities (Bihar Govt. A4 Format)</h2>
-            <p class="text-xs text-slate-500">Generates official computer-typed A4 single-side declaration ready for printing.</p>
+            <h2 class="text-lg font-bold text-slate-900">Declaration of Assets &amp; Liabilities (Exact 3-Page A4 Format)</h2>
+            <p class="text-xs text-slate-500">Page 1: Movable Assets • Page 2: Immovable Assets • Page 3: Liabilities (Multiple Bank Loans) &amp; Personal Details. All cells centered.</p>
           </div>
           <button onclick="printSection('assetsPrintArea')" class="px-4 py-2 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg">
-            Print / Save Declaration PDF
+            Print All 3 Pages (A4 PDF)
           </button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 text-xs">
           <div><label class="block text-slate-500 mb-1">Year</label><input id="aYear" value="2025-2026" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
+          <div><label class="block text-slate-500 mb-1">Liabilities As On Date</label><input id="aAsOn" value="31/12/2025" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
           <div><label class="block text-slate-500 mb-1">Employee Name</label><input id="aName" value="MANISH KUMAR SONI" class="asset-in w-full px-2.5 py-1.5 border rounded-lg font-semibold" /></div>
-          <div><label class="block text-slate-500 mb-1">Relation &amp; Father/Husband Name</label><input id="aRel" value="son of Lakshman Prasad Soni" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
+          <div><label class="block text-slate-500 mb-1">Relation &amp; Father/Husband</label><input id="aRel" value="son of Lakshman Prasad Soni" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
           <div><label class="block text-slate-500 mb-1">Age (Years)</label><input id="aAge" value="38" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
-          <div><label class="block text-slate-500 mb-1">Department / Service</label><input id="aDept" value="EDUCATION DEPARTMENT" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
+
+          <div><label class="block text-slate-500 mb-1">Department / Service</label><input id="aDept" value="EDUCATION DEPARTMENT OF BIHAR" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
           <div><label class="block text-slate-500 mb-1">Designation</label><input id="aDesig" value="SCHOOL TEACHER" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
-          <div><label class="block text-slate-500 mb-1">Place / School</label><input id="aPlace" value="K.S +2 HIGH SCHOOL, RAMAULI" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
+          <div><label class="block text-slate-500 mb-1">School / Place</label><input id="aPlace" value="K.S +2 HIGH SCHOOL, RAMAULI" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
           <div><label class="block text-slate-500 mb-1">GPF / CPF / PRAN No.</label><input id="aPran" value="110159858086" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
+          <div><label class="block text-slate-500 mb-1">Aadhaar No. (Optional)</label><input id="aAadhaar" placeholder="Optional" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
+
           <div><label class="block text-slate-500 mb-1">Gender (M/F)</label><input id="aGender" value="M" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
           <div><label class="block text-slate-500 mb-1">Date of Birth (DD/MM/YYYY)</label><input id="aDob" value="14/11/1988" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
           <div><label class="block text-slate-500 mb-1">Class / Group (A/B/C)</label><input id="aGroup" value="C" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
           <div><label class="block text-slate-500 mb-1">Home District</label><input id="aDist" value="MADHUBANI" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
-          <div><label class="block text-slate-500 mb-1">PAN Number</label><input id="aPan" value="ESAPS0087R" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
+          <div><label class="block text-slate-500 mb-1">PAN &amp; ITR AY</label><div class="flex gap-1"><input id="aPan" value="ESAPS0087R" class="asset-in w-3/5 px-2 py-1.5 border rounded" /><input id="aItrAy" value="2025-26" class="asset-in w-2/5 px-1.5 py-1.5 border rounded" /></div></div>
+
           <div><label class="block text-slate-500 mb-1">Spouse Name</label><input id="aSpouse" placeholder="Name or NIL" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
           <div><label class="block text-slate-500 mb-1">Dependant-1 Name</label><input id="aDep1" placeholder="Name or NIL" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
           <div><label class="block text-slate-500 mb-1">Dependant-2 Name</label><input id="aDep2" placeholder="Name or NIL" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
+          <div><label class="block text-slate-500 mb-1">Dependant-3 Name</label><input id="aDep3" placeholder="Name or NIL" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t text-xs">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t text-xs">
+          <!-- A. Movable Assets -->
           <div class="space-y-2">
-            <h3 class="font-bold text-indigo-800">A. Movable Assets (Self | Spouse)</h3>
-            <div><label class="text-slate-500">Cash</label><div class="flex gap-1"><input id="mCashS" value="RS. 5000" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mCashP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
-            <div><label class="text-slate-500">Bank Deposits</label><div class="flex gap-1"><input id="mBankS" value="RS. 25000" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mBankP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
-            <div><label class="text-slate-500">Bonds / Shares</label><div class="flex gap-1"><input id="mBondS" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mBondP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
-            <div><label class="text-slate-500">LIC / NSS / SIP</label><div class="flex gap-1"><input id="mLicS" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mLicP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
-            <div><label class="text-slate-500">Motor Vehicles</label><div class="flex gap-1"><input id="mVehS" value="Bajaj Pulsar 150 (2014)" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mVehP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
-            <div><label class="text-slate-500">Jewellery</label><div class="flex gap-1"><input id="mJewS" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mJewP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
+            <h3 class="font-bold text-indigo-800">Page 1: A. Movable Assets (Self | Spouse)</h3>
+            <div><label class="text-slate-500">(i) Cash</label><div class="flex gap-1"><input id="mCashS" value="RS. 5000" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mCashP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
+            <div><label class="text-slate-500">(ii) Bank Deposits</label><div class="flex gap-1"><input id="mBankS" value="RS. 25000" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mBankP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
+            <div><label class="text-slate-500">(iii) Bonds / Shares</label><div class="flex gap-1"><input id="mBondS" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mBondP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
+            <div><label class="text-slate-500">(iv) LIC / NSS / Postal / SIP</label><div class="flex gap-1"><input id="mLicS" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mLicP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
+            <div><label class="text-slate-500">(v) Motor Vehicles</label><div class="flex gap-1"><input id="mVehS" value="Bajaj Pulsar 150 (2014)" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mVehP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
+            <div><label class="text-slate-500">(vi) Jewellery (Weight &amp; Value)</label><div class="flex gap-1"><input id="mJewS" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="mJewP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
           </div>
+
+          <!-- B. Immovable Assets -->
           <div class="space-y-2">
-            <h3 class="font-bold text-indigo-800">B. Immovable Assets (Self)</h3>
-            <div><label class="text-slate-500">(i) Agricultural Land</label><input id="iAgri" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
-            <div><label class="text-slate-500">(ii) Non-Agricultural Land</label><input id="iNonAgri" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
-            <div><label class="text-slate-500">(iii) Buildings</label><input id="iBldg" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
-            <div><label class="text-slate-500">(iv) Houses / Apartments</label><input id="iHouse" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
-            <div><label class="text-slate-500">(v) Others</label><input id="iOther" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
+            <h3 class="font-bold text-indigo-800">Page 2: B. Immovable Assets (Self | Spouse)</h3>
+            <div><label class="text-slate-500">(i) Agricultural Land</label><div class="flex gap-1"><input id="iAgri" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="iAgriP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
+            <div><label class="text-slate-500">(ii) Non-Agricultural Land</label><div class="flex gap-1"><input id="iNonAgri" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="iNonAgriP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
+            <div><label class="text-slate-500">(iii) Buildings (Comm./Res.)</label><div class="flex gap-1"><input id="iBldg" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="iBldgP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
+            <div><label class="text-slate-500">(iv) Houses / Apartments</label><div class="flex gap-1"><input id="iHouse" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="iHouseP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
+            <div><label class="text-slate-500">(v) Others (Interest in property)</label><div class="flex gap-1"><input id="iOther" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /><input id="iOtherP" value="NIL" class="asset-in w-1/2 px-2 py-1 border rounded" /></div></div>
           </div>
+
+          <!-- 2. Dynamic Bank Loans & Liabilities -->
           <div class="space-y-2">
-            <h3 class="font-bold text-indigo-800">2. Liabilities &amp; Loans</h3>
-            <div><label class="text-slate-500">Bank Loan Name &amp; Branch</label><input id="lBankName" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
-            <div><label class="text-slate-500">Bank Loan Outstanding (₹)</label><input id="lBankAmt" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
-            <div><label class="text-slate-500">Financial Inst. Loan Name</label><input id="lFinName" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
-            <div><label class="text-slate-500">Financial Inst. Outstanding (₹)</label><input id="lFinAmt" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
-            <div><label class="text-slate-500">Government Dues</label><input id="lGovtDues" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-indigo-800">Page 3: Bank Loans &amp; Liabilities</h3>
+              <button id="btnAddBankLoan" class="px-2 py-1 bg-indigo-600 text-white hover:bg-indigo-700 rounded text-[11px] font-semibold">+ Add Bank Loan</button>
+            </div>
+            <div id="bankLoansContainer" class="space-y-1.5"></div>
+            <div><label class="text-slate-500">(ii) Financial Inst. Loan (Name | Amt)</label><div class="flex gap-1"><input id="lFinName" value="NIL" class="asset-in w-3/5 px-2 py-1 border rounded" /><input id="lFinAmt" value="NIL" class="asset-in w-2/5 px-2 py-1 border rounded" /></div></div>
+            <div><label class="text-slate-500">(iii) Govt. Dues (All Sub-items)</label><input id="lGovtDues" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
           </div>
         </div>
       </div>
@@ -373,6 +393,7 @@
 
     let slipMode = 'single'; // 'single' | 'multi'
     let slipMonths = []; // [{ monthFull, monthShort, basic, hra, da, med, nps, gis, otherDed }]
+    let bankLoans = [{ bank: 'NIL', amount: 'NIL' }];
 
     // Navigation
     function switchTab(tab) {
@@ -436,39 +457,66 @@
       return pages;
     }
 
-    function parseMonthlyPaySlipPages(pages) {
-      const full = pages.map(x => x.text).join(' ');
-      const mMatch = full.match(/Pay-?Slip\s+For\s+(?:the\s+)?(20\d{2})\s*[-\s]\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i);
-      if (!mMatch) return null;
-      const yr = mMatch[1], mon = mMatch[2].charAt(0).toUpperCase() + mMatch[2].slice(1).toLowerCase();
+    function parseSinglePaySlipPage(pg, fallbackFilename = '') {
+      const full = pg.text;
+      // Check if page looks like a monthly pay-slip
+      const hasSlipHints = /Pay-?Slip|Salary\s*Slip|Basic\s*Pay|Dearness\s*Allowance|Gross\s*Earning|Net\s*Pay/i.test(full);
+      if (!hasSlipHints) return null;
+
+      // Match 2025-Dec, Dec-2025, 2025 Dec, Dec 2025, Dec-25 near Pay-Slip or anywhere on page
+      const monRe = /(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i;
+      let yr = '', mon = '';
+      const patterns = [
+        /Pay-?Slip\s+For\s+(?:the\s+)?(20\d{2})\s*[-\/\s]\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i,
+        /Pay-?Slip\s+For\s+(?:the\s+)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s*[-\/\s]\s*(20\d{2})/i,
+        /\b(20\d{2})\s*[-\/]\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/i,
+        /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s*[-\/\s]\s*(20\d{2})\b/i
+      ];
+      for (const re of patterns) {
+        const m = full.match(re);
+        if (m) {
+          if (/^20\d{2}$/.test(m[1])) { yr = m[1]; mon = m[2]; }
+          else { mon = m[1]; yr = m[2]; }
+          break;
+        }
+      }
+      if (!mon && fallbackFilename) {
+        const fm = fallbackFilename.match(monRe);
+        if (fm) mon = fm[1];
+        const fy = fallbackFilename.match(/(20\d{2})/);
+        if (fy) yr = fy[1];
+      }
+      if (!mon) return null;
+      mon = mon.charAt(0).toUpperCase() + mon.slice(1).toLowerCase();
+      if (!yr) yr = String(new Date().getFullYear());
 
       const grab = (re) => {
-        for (const pg of pages) {
-          for (const ln of pg.lines) {
-            const m = ln.match(re);
-            if (m && m[1]) return m[1].trim();
-          }
+        for (const ln of pg.lines) {
+          const m = ln.match(re);
+          if (m && m[1]) return m[1].trim();
         }
         const m2 = full.match(re);
         return (m2 && m2[1]) ? m2[1].trim() : '';
       };
       const grabNum = (re) => parseFloat((grab(re) || '0').replace(/,/g, '')) || 0;
 
-      const basic = grabNum(/Basic\s*Pay\s+([\d,]+)/i) || grabNum(/Basic\s*Rate\s*[:\-]?\s*([\d,]+)/i);
-      const hra = grabNum(/House\s*Rent\s*Allowance\s+([\d,]+)/i);
-      const da = grabNum(/Dearness\s*Allowance\s+([\d,]+)/i);
-      const med = grabNum(/Medical\s*Allowance\s+([\d,]+)/i);
-      const nps = grabNum(/NPS\s*contribution\s*(?:employee)?\s+([\d,]+)/i);
-      const gis = grabNum(/GIS\s*State\s*Govt\.?\s*Employees\s+([\d,]+)/i);
-      const ptax = grabNum(/Professional\s*Tax\s+([\d,]+)/i);
-      const tds = grabNum(/Income\s*Tax\s+([\d,]+)/i);
-      const gross = grabNum(/Gross\s*Earning\s*[:\-]?\s*([\d,]+)/i) || (basic + hra + da + med);
-      const totDed = grabNum(/Gross\s*Deduction\s*[:\-]?\s*([\d,]+)/i) || (nps + gis + ptax + tds);
+      const basic = grabNum(/Basic\s*Pay\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/Basic\s*Rate\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
+      const hra = grabNum(/House\s*Rent\s*Allowance\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bHRA\b\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
+      const da = grabNum(/Dearness\s*Allowance\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bDA\b\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
+      const med = grabNum(/Medical\s*Allowance\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
+      const nps = grabNum(/NPS\s*contribution\s*(?:employee)?\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bNPS\b\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
+      const gis = grabNum(/GIS\s*State\s*Govt\.?\s*Employees\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bGIS\b\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
+      const ptax = grabNum(/Professional\s*Tax\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
+      const tds = grabNum(/Income\s*Tax\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
+      const gross = grabNum(/Gross\s*Earning\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || (basic + hra + da + med);
+      const totDed = grabNum(/Gross\s*Deduction\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || (nps + gis + ptax + tds);
+
+      if (basic === 0 && gross === 0) return null;
 
       return {
         monthFull: `${yr}-${mon}`,
         monthShort: `${mon}-${yr.slice(2)}`,
-        empCode: grab(/Employee\s*Code\s*[:\-]?\s*(\d+)/i),
+        empCode: grab(/Employee\s*(?:Code|ID)\s*[:\-]?\s*(\d+)/i),
         empName: grab(/Employee\s*Name\s*[:\-]?\s*([A-Z.\s]+?)(?=\s+(?:Current|DOJ|GPF|PAN|Bank|Grade|Designation)|$)/i),
         office: grab(/Current\s*Office\s*[:\-]?\s*([A-Za-z0-9\s().,-]+?)(?=\s+(?:Grade|DOJ|GPF|PAN|Bank|Basic|IFSC)|$)/i),
         grade: grab(/Grade\s*[:\-]?\s*([A-Za-z\s]+?)(?=\s+(?:IFSC|DOJ|GPF|PAN|Service|Bank)|$)/i),
@@ -484,6 +532,18 @@
         basic, hra, da, med, nps, gis, ptax, tds,
         otherDed: Math.max(0, totDed - nps - gis)
       };
+    }
+
+    function parseMonthlyPaySlipPages(pages, filename = '') {
+      const results = [];
+      for (const pg of pages) {
+        // Skip annual summary pages that have 6+ months on one page
+        const monHits = (pg.text.match(/20\d{2}-?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/gi) || []).length;
+        if (monHits >= 6) continue;
+        const parsed = parseSinglePaySlipPage(pg, pages.length === 1 ? filename : '');
+        if (parsed) results.push(parsed);
+      }
+      return results;
     }
 
     // Parse Annual HRMS Statement PDF into 12-month rows for TDS
@@ -660,20 +720,22 @@
 
       for (const file of files) {
         const pages = await extractPdfLines(file);
-        const slip = parseMonthlyPaySlipPages(pages);
-        if (slip) {
-          lastSlip = slip;
-          importedMonths++;
-          upsertSlipMonth({
-            monthFull: slip.monthFull, monthShort: slip.monthShort,
-            basic: slip.basic, hra: slip.hra, da: slip.da, med: slip.med,
-            nps: slip.nps, gis: slip.gis, otherDed: slip.otherDed
-          });
-          // Sync to TDS table
-          const idx = tdsRows.findIndex(r => r.month.toLowerCase() === slip.monthShort.toLowerCase());
-          const rowObj = { month: slip.monthShort, basic: slip.basic, da: slip.da, hra: slip.hra, med: slip.med, ta: 0, daTa: 0, other: 0, nps: slip.nps, gis: slip.gis, ptax: slip.ptax, hba: 0, tds: slip.tds };
-          if (idx >= 0) tdsRows[idx] = rowObj;
-          else tdsRows.splice(tdsRows.length - 1, 0, rowObj);
+        const slips = parseMonthlyPaySlipPages(pages, file.name);
+        if (slips.length) {
+          for (const slip of slips) {
+            lastSlip = slip;
+            importedMonths++;
+            upsertSlipMonth({
+              monthFull: slip.monthFull, monthShort: slip.monthShort,
+              basic: slip.basic, hra: slip.hra, da: slip.da, med: slip.med,
+              nps: slip.nps, gis: slip.gis, otherDed: slip.otherDed
+            });
+            // Sync to TDS table
+            const idx = tdsRows.findIndex(r => r.month.toLowerCase() === slip.monthShort.toLowerCase());
+            const rowObj = { month: slip.monthShort, basic: slip.basic, da: slip.da, hra: slip.hra, med: slip.med, ta: 0, daTa: 0, other: 0, nps: slip.nps, gis: slip.gis, ptax: slip.ptax, hba: 0, tds: slip.tds };
+            if (idx >= 0) tdsRows[idx] = rowObj;
+            else tdsRows.splice(tdsRows.length - 1, 0, rowObj);
+          }
         } else {
           // Also support Annual HRMS Salary Statement PDF!
           const ann = parseAnnualHrmsForTds(pages);
@@ -786,7 +848,8 @@
         document.getElementById('slipPrintArea').innerHTML = `
           <div class="border-2 border-slate-800 p-5 space-y-3 text-xs">
             <div class="text-center border-b-2 border-slate-800 pb-2">
-              <div class="text-base font-extrabold tracking-wide">HRMS, GOVT. OF BIHAR</div>
+              <div class="text-base font-extrabold tracking-wide uppercase">${val('sInst') || 'HRMS, GOVT. OF BIHAR'}</div>
+              ${val('sInstSub') ? `<div class="text-xs font-semibold text-slate-700">${val('sInstSub')}</div>` : ''}
               <div class="text-sm font-bold text-slate-800 mt-0.5">CONSOLIDATED SALARY SLIP STATEMENT — ${periodLabel}</div>
               <div class="text-[10px] text-slate-500">Generated: ${new Date().toLocaleString()}</div>
             </div>
@@ -873,7 +936,8 @@
       document.getElementById('slipPrintArea').innerHTML = `
         <div class="border-2 border-slate-800 p-5 space-y-3 text-xs">
           <div class="text-center border-b-2 border-slate-800 pb-2">
-            <div class="text-base font-extrabold tracking-wide">HRMS, GOVT. OF BIHAR</div>
+            <div class="text-base font-extrabold tracking-wide uppercase">${val('sInst') || 'HRMS, GOVT. OF BIHAR'}</div>
+            ${val('sInstSub') ? `<div class="text-xs font-semibold text-slate-700">${val('sInstSub')}</div>` : ''}
             <div class="text-sm font-bold text-slate-800 mt-0.5">Pay-Slip For the ${val('sMonth')}</div>
             <div class="text-[10px] text-slate-500">Generated: ${new Date().toLocaleString()}</div>
           </div>
@@ -953,17 +1017,19 @@
       let count = 0;
       for (const file of files) {
         const pages = await extractPdfLines(file);
-        const slip = parseMonthlyPaySlipPages(pages);
-        if (slip) {
-          if (slip.empName) document.getElementById('tEmpName').value = slip.empName;
-          if (slip.desig) document.getElementById('tEmpDesig').value = slip.desig;
-          if (slip.pan) document.getElementById('tEmpPan').value = slip.pan;
-          if (slip.pran) document.getElementById('tPran').value = slip.pran;
-          const idx = tdsRows.findIndex(r => r.month.toLowerCase() === slip.monthShort.toLowerCase());
-          const obj = { month: slip.monthShort, basic: slip.basic, da: slip.da, hra: slip.hra, med: slip.med, ta: 0, daTa: 0, other: 0, nps: slip.nps, gis: slip.gis, ptax: slip.ptax, hba: 0, tds: slip.tds };
-          if (idx >= 0) tdsRows[idx] = obj;
-          else tdsRows.splice(tdsRows.length - 1, 0, obj);
-          count++;
+        const slips = parseMonthlyPaySlipPages(pages, file.name);
+        if (slips.length) {
+          for (const slip of slips) {
+            if (slip.empName) document.getElementById('tEmpName').value = slip.empName;
+            if (slip.desig) document.getElementById('tEmpDesig').value = slip.desig;
+            if (slip.pan) document.getElementById('tEmpPan').value = slip.pan;
+            if (slip.pran) document.getElementById('tPran').value = slip.pran;
+            const idx = tdsRows.findIndex(r => r.month.toLowerCase() === slip.monthShort.toLowerCase());
+            const obj = { month: slip.monthShort, basic: slip.basic, da: slip.da, hra: slip.hra, med: slip.med, ta: 0, daTa: 0, other: 0, nps: slip.nps, gis: slip.gis, ptax: slip.ptax, hba: 0, tds: slip.tds };
+            if (idx >= 0) tdsRows[idx] = obj;
+            else tdsRows.splice(tdsRows.length - 1, 0, obj);
+            count++;
+          }
         } else {
           const ann = parseAnnualHrmsForTds(pages);
           if (ann.info.name) document.getElementById('tEmpName').value = ann.info.name;
@@ -1328,77 +1394,198 @@
     document.querySelectorAll('.tax-in').forEach(el => el.addEventListener('input', renderTax));
 
     // =============================================================
-    // 4. ASSETS & LIABILITIES DECLARATION
-    // =============================================================
+    // 4. ASSETS & LIABILITIES DECLARATION (3-Page Exact Format, Centered Cells, Multi-Bank Loans)
+    function renderBankLoanInputs() {
+      const box = document.getElementById('bankLoansContainer');
+      if (!box) return;
+      box.innerHTML = bankLoans.map((ln, idx) => `
+        <div class="flex gap-1 items-center">
+          <input type="text" data-loan-idx="${idx}" data-loan-f="bank" value="${ln.bank}" placeholder="Bank Name & Branch" class="loan-in w-3/5 px-2 py-1 border rounded" />
+          <input type="text" data-loan-idx="${idx}" data-loan-f="amount" value="${ln.amount}" placeholder="Amount" class="loan-in w-2/5 px-2 py-1 border rounded" />
+          ${bankLoans.length > 1 ? `<button data-rm-loan="${idx}" class="rm-loan-btn px-1.5 py-0.5 text-rose-600 hover:bg-rose-50 rounded font-bold">×</button>` : ''}
+        </div>
+      `).join('');
+      box.querySelectorAll('.loan-in').forEach(inp => {
+        inp.addEventListener('input', e => {
+          bankLoans[+e.target.dataset.loanIdx][e.target.dataset.loanF] = e.target.value;
+          renderAssets();
+        });
+      });
+      box.querySelectorAll('.rm-loan-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          bankLoans.splice(+btn.dataset.rmLoan, 1);
+          renderBankLoanInputs();
+          renderAssets();
+        });
+      });
+    }
+
+    document.getElementById('btnAddBankLoan').addEventListener('click', () => {
+      bankLoans.push({ bank: '', amount: '' });
+      renderBankLoanInputs();
+      renderAssets();
+    });
+
     function renderAssets() {
+      const sp = val('aSpouse') || 'NIL';
+      const d1 = val('aDep1') || 'NIL';
+      const d2 = val('aDep2') || 'NIL';
+      const d3 = val('aDep3') || 'NIL';
+      const gDues = val('lGovtDues') || 'NIL';
+
+      const bankLoanRowsHtml = bankLoans.map((ln, idx) => `
+        <tr>
+          ${idx === 0 ? `<td rowspan="${bankLoans.length}">(a)</td><td rowspan="${bankLoans.length}" class="desc-cell">(i) Loans from Banks</td>` : ''}
+          <td>${ln.bank || 'NIL'}</td>
+          <td>${ln.amount || 'NIL'}</td>
+        </tr>
+      `).join('');
+
       document.getElementById('assetsPrintArea').innerHTML = `
-        <div class="space-y-4 text-xs leading-relaxed">
+        <!-- ==================== PAGE 1: MOVABLE ASSETS ==================== -->
+        <div class="space-y-3 text-xs leading-relaxed">
           <div class="text-center">
             <div class="text-base font-extrabold underline">Declaration of Assets and Liabilities</div>
             <div class="font-bold mt-0.5">Year - ${val('aYear')}</div>
           </div>
           <p class="text-justify">
-            I, <strong>${val('aName')}</strong>, <strong>${val('aRel')}</strong>, Aged <strong>${val('aAge')}</strong> years, belonging to <strong>${val('aDept')}</strong> service and presently working as <strong>${val('aDesig')}</strong> give herein below the details of the assets (immovable, movable, bank balance, etc.) of myself, my spouse and dependants*:
+            I, <strong>${val('aName')}</strong>, <strong>${val('aRel')}</strong>, aged <strong>${val('aAge')}</strong> years, belonging to the <strong>${val('aDept')}</strong> service and presently working as <strong>${val('aDesig')}</strong> in <strong>${val('aPlace')}</strong> give herein below the details of the assets (immovable, movable, bank balance, etc.) of myself, my spouse and dependants*:
           </p>
-          <div class="font-bold">A. Details of Movable Assets</div>
-          <table class="doc-table">
-            <thead><tr><th class="w-10">Sr. No.</th><th class="w-1/4">Description</th><th>Self</th><th>Spouse<br><span class="font-normal">${val('aSpouse') || 'NIL'}</span></th><th>Dependant-1<br><span class="font-normal">${val('aDep1') || 'NIL'}</span></th><th>Dependant-2<br><span class="font-normal">${val('aDep2') || 'NIL'}</span></th></tr></thead>
+          <div>
+            <div class="font-bold">A. Details of movable assets</div>
+            <div class="text-[11px] italic">(Assets in joint name indicating the extent of joint ownership will also have to be given)</div>
+          </div>
+          <table class="asset-table">
+            <thead>
+              <tr>
+                <th class="w-10">Sr. No.</th>
+                <th class="w-[28%]">Description</th>
+                <th>Self</th>
+                <th>Spouse Name(s)<br><span class="font-normal">${sp}</span></th>
+                <th>Dependant-1 Name<br><span class="font-normal">${d1}</span></th>
+                <th>Dependant-2 Name<br><span class="font-normal">${d2}</span></th>
+                <th>Dependant-3 Etc. Name<br><span class="font-normal">${d3}</span></th>
+              </tr>
+            </thead>
             <tbody>
-              <tr><td class="text-center">(i)</td><td>Cash</td><td>${val('mCashS')}</td><td>${val('mCashP')}</td><td>NIL</td><td>NIL</td></tr>
-              <tr><td class="text-center">(ii)</td><td>Deposits in Banks, Financial Institutions &amp; NBFCs</td><td>${val('mBankS')}</td><td>${val('mBankP')}</td><td>NIL</td><td>NIL</td></tr>
-              <tr><td class="text-center">(iii)</td><td>Bonds, Debentures and Shares in companies</td><td>${val('mBondS')}</td><td>${val('mBondP')}</td><td>NIL</td><td>NIL</td></tr>
-              <tr><td class="text-center">(iv)</td><td>Other financial institutions, NSS, Postal Savings, LIC, SIP etc.</td><td>${val('mLicS')}</td><td>${val('mLicP')}</td><td>NIL</td><td>NIL</td></tr>
-              <tr><td class="text-center">(v)</td><td>Motor Vehicles (details of make, reg. no. etc.)</td><td>${val('mVehS')}</td><td>${val('mVehP')}</td><td>NIL</td><td>NIL</td></tr>
-              <tr><td class="text-center">(vi)</td><td>Jewellery (give details of weight and value)</td><td>${val('mJewS')}</td><td>${val('mJewP')}</td><td>NIL</td><td>NIL</td></tr>
-              <tr><td class="text-center">(vii)</td><td>Other assets, such as values of claims / interests</td><td>NIL</td><td>NIL</td><td>NIL</td><td>NIL</td></tr>
+              <tr><td>(i)</td><td class="desc-cell">Cash</td><td>${val('mCashS') || 'NIL'}</td><td>${val('mCashP') || 'NIL'}</td><td>NIL</td><td>NIL</td><td>NIL</td></tr>
+              <tr><td>(ii)</td><td class="desc-cell">Deposits in Banks, Financial Institutions and Non-Banking Financial Companies</td><td>${val('mBankS') || 'NIL'}</td><td>${val('mBankP') || 'NIL'}</td><td>NIL</td><td>NIL</td><td>NIL</td></tr>
+              <tr><td>(iii)</td><td class="desc-cell">Bonds, Debentures and Shares in companies</td><td>${val('mBondS') || 'NIL'}</td><td>${val('mBondP') || 'NIL'}</td><td>NIL</td><td>NIL</td><td>NIL</td></tr>
+              <tr><td>(iv)</td><td class="desc-cell">Other financial institutions, NSS, Postal Savings, LIC Policies, etc.</td><td>${val('mLicS') || 'NIL'}</td><td>${val('mLicP') || 'NIL'}</td><td>NIL</td><td>NIL</td><td>NIL</td></tr>
+              <tr><td>(v)</td><td class="desc-cell">Motor Vehicles (Details of make, reg. no. etc.)</td><td>${val('mVehS') || 'NIL'}</td><td>${val('mVehP') || 'NIL'}</td><td>NIL</td><td>NIL</td><td>NIL</td></tr>
+              <tr><td>(vi)</td><td class="desc-cell">Jewellery (give details of weight and value)</td><td>${val('mJewS') || 'NIL'}</td><td>${val('mJewP') || 'NIL'}</td><td>NIL</td><td>NIL</td><td>NIL</td></tr>
+              <tr><td>(vii)</td><td class="desc-cell">Other assets, such as values of claims / interests</td><td>NIL</td><td>NIL</td><td>NIL</td><td>NIL</td><td>NIL</td></tr>
+            </tbody>
+          </table>
+          <div class="text-[10px] space-y-1">
+            <div>Note: Value of Bonds / shares / Debentures as per the latest market value in Stock Exchange in respect of listed companies and as per books in the case of non listed companies should be given.</div>
+            <div>* Dependant here means a person substantially dependent on the income of the employee.</div>
+          </div>
+          <div class="text-right pt-10 font-bold text-xs">Signature of Employee</div>
+        </div>
+
+        <!-- ==================== PAGE 2: IMMOVABLE ASSETS ==================== -->
+        <div class="page-break mt-8 pt-6 border-t-2 border-dashed border-slate-400 space-y-3 text-xs leading-relaxed">
+          <div>
+            <div class="font-bold">B. Details of Immovable assets</div>
+            <div class="text-[11px] italic">[Note: Properties in joint ownership indicating the extent of joint ownership will also have to be indicated]</div>
+          </div>
+          <table class="asset-table">
+            <thead>
+              <tr>
+                <th class="w-10">Sr. No.</th>
+                <th class="w-[30%]">Description</th>
+                <th>Self</th>
+                <th>Spouse Name(s)<br><span class="font-normal">${sp}</span></th>
+                <th>Dependant-1 Name<br><span class="font-normal">${d1}</span></th>
+                <th>Dependant-2 Name<br><span class="font-normal">${d2}</span></th>
+                <th>Dependant-3 Etc. Name<br><span class="font-normal">${d3}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>(i)</td>
+                <td class="desc-cell"><strong>Agricultural Land</strong><br>- Location(s)<br>- Survey number(s)<br>- Extent (Total Measurement)<br>- Current market value</td>
+                <td>${val('iAgri') || 'NIL'}</td><td>${val('iAgriP') || 'NIL'}</td><td>NIL</td><td>NIL</td><td>NIL</td>
+              </tr>
+              <tr>
+                <td>(ii)</td>
+                <td class="desc-cell"><strong>Non-Agricultural Land</strong><br>- Location(s)<br>- Survey number(s)<br>- Extent (Total Measurement)<br>- Current market value</td>
+                <td>${val('iNonAgri') || 'NIL'}</td><td>${val('iNonAgriP') || 'NIL'}</td><td>NIL</td><td>NIL</td><td>NIL</td>
+              </tr>
+              <tr>
+                <td>(iii)</td>
+                <td class="desc-cell"><strong>Buildings (Commercial and residential)</strong><br>- Location(s)<br>- Survey / door number(s)<br>- Extent (Total Measurement)<br>- Current market value</td>
+                <td>${val('iBldg') || 'NIL'}</td><td>${val('iBldgP') || 'NIL'}</td><td>NIL</td><td>NIL</td><td>NIL</td>
+              </tr>
+              <tr>
+                <td>(iv)</td>
+                <td class="desc-cell"><strong>Houses / Apartments, etc.</strong><br>- Location(s)<br>- Survey / door number(s)<br>- Extent (Total Measurement)<br>- Current market value</td>
+                <td>${val('iHouse') || 'NIL'}</td><td>${val('iHouseP') || 'NIL'}</td><td>NIL</td><td>NIL</td><td>NIL</td>
+              </tr>
+              <tr>
+                <td>(v)</td>
+                <td class="desc-cell"><strong>Others (such as interest in property)</strong></td>
+                <td>${val('iOther') || 'NIL'}</td><td>${val('iOtherP') || 'NIL'}</td><td>NIL</td><td>NIL</td><td>NIL</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="text-right pt-12 font-bold text-xs">Signature of Employee</div>
+        </div>
+
+        <!-- ==================== PAGE 3: LIABILITIES & PERSONAL DETAILS ==================== -->
+        <div class="page-break mt-8 pt-6 border-t-2 border-dashed border-slate-400 space-y-3 text-xs leading-relaxed">
+          <div>
+            <div class="font-bold">(2) I give herein below the details of my liabilities / overdues to public financial institutions and government dues:-</div>
+            <div class="text-[11px] italic">[Note: Please give separate details for each item]</div>
+          </div>
+          <table class="asset-table">
+            <thead>
+              <tr>
+                <th class="w-10">Sr. No.</th>
+                <th class="w-[36%]">Description</th>
+                <th>Name &amp; address of Bank / Financial Institution(s) / Department(s)</th>
+                <th class="w-[20%]">Amount outstanding as on ${val('aAsOn')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bankLoanRowsHtml}
+              <tr><td></td><td class="desc-cell">(ii) Loans from financial institutions</td><td>${val('lFinName') || 'NIL'}</td><td>${val('lFinAmt') || 'NIL'}</td></tr>
+              <tr><td></td><td class="desc-cell">(iii) Government Dues: (a) dues to departments dealing with government accommodation</td><td>NIL</td><td>${gDues}</td></tr>
+              <tr><td></td><td class="desc-cell">(b) dues to departments dealing with supply of water</td><td>NIL</td><td>${gDues}</td></tr>
+              <tr><td></td><td class="desc-cell">(c) dues to departments dealing with supply of electricity</td><td>NIL</td><td>${gDues}</td></tr>
+              <tr><td></td><td class="desc-cell">(d) dues to departments dealing with telephones</td><td>NIL</td><td>${gDues}</td></tr>
+              <tr><td></td><td class="desc-cell">(e) dues to departments dealing with government transport</td><td>NIL</td><td>${gDues}</td></tr>
+              <tr><td></td><td class="desc-cell">(f) Other dues, if any</td><td>NIL</td><td>${gDues}</td></tr>
+              <tr><td>(b)</td><td class="desc-cell">(i) Income Tax including surcharge [Assessment Year up to which ITR filed &amp; PAN]</td><td>${val('aPan') || 'NIL'}</td><td>AY ${val('aItrAy') || '-'}<br>NIL</td></tr>
+              <tr><td></td><td class="desc-cell">(ii) Wealth Tax [Assessment Year up to which Wealth Tax return filed]</td><td>NIL</td><td>NIL</td></tr>
+              <tr><td></td><td class="desc-cell">(iii) Sales Tax [Only in case of proprietary business]</td><td>NIL</td><td>NIL</td></tr>
+              <tr><td></td><td class="desc-cell">(iv) Property Tax</td><td>NIL</td><td>NIL</td></tr>
             </tbody>
           </table>
 
-          <div class="font-bold pt-2">B. Details of Immovable Assets</div>
-          <table class="doc-table">
-            <thead><tr><th class="w-10">Sr. No.</th><th class="w-1/3">Description (Location, Survey/Khata No., Extent, Current Market Value)</th><th>Self</th><th>Spouse</th><th>Dependants</th></tr></thead>
+          <div class="font-bold pt-2">C. Personal Details</div>
+          <table class="asset-table">
             <tbody>
-              <tr><td class="text-center">(i)</td><td>Agricultural Land</td><td>${val('iAgri')}</td><td>NIL</td><td>NIL</td></tr>
-              <tr><td class="text-center">(ii)</td><td>Non-Agricultural Land</td><td>${val('iNonAgri')}</td><td>NIL</td><td>NIL</td></tr>
-              <tr><td class="text-center">(iii)</td><td>Buildings (Commercial and Residential)</td><td>${val('iBldg')}</td><td>NIL</td><td>NIL</td></tr>
-              <tr><td class="text-center">(iv)</td><td>Houses / Apartments, etc.</td><td>${val('iHouse')}</td><td>NIL</td><td>NIL</td></tr>
-              <tr><td class="text-center">(v)</td><td>Others (such as interest in property)</td><td>${val('iOther')}</td><td>NIL</td><td>NIL</td></tr>
+              <tr><td class="desc-cell font-semibold w-1/3">GPF / CPF / PRAN No. :-</td><td>${val('aPran') || '-'}</td><td class="desc-cell font-semibold w-1/4">Gender (M/F)</td><td>${val('aGender') || '-'}</td></tr>
+              <tr><td class="desc-cell font-semibold">Date of Birth (DD/MM/YYYY) :-</td><td>${val('aDob') || '-'}</td><td class="desc-cell font-semibold">Class / Group (A/B/C)</td><td>${val('aGroup') || '-'}</td></tr>
+              ${val('aAadhaar') ? `<tr><td class="desc-cell font-semibold">AADHAAR No. :-</td><td colspan="3">${val('aAadhaar')}</td></tr>` : ''}
+              <tr><td class="desc-cell font-semibold">Cadre :-</td><td>${val('aDept') || '-'}</td><td class="desc-cell font-semibold">Home District</td><td>${val('aDist') || '-'}</td></tr>
             </tbody>
           </table>
 
-          <div class="font-bold pt-2">(2) Details of Liabilities / Overdues to Public Financial Institutions and Government Dues</div>
-          <table class="doc-table">
-            <thead><tr><th class="w-10">Sr. No.</th><th class="w-1/3">Description</th><th>Name &amp; Address of Bank / Financial Inst. / Dept.</th><th class="w-1/5">Amount Outstanding</th></tr></thead>
-            <tbody>
-              <tr><td class="text-center">(a)(i)</td><td>Loans from Banks</td><td>${val('lBankName')}</td><td>${val('lBankAmt')}</td></tr>
-              <tr><td class="text-center">(a)(ii)</td><td>Loans from Financial Institutions</td><td>${val('lFinName')}</td><td>${val('lFinAmt')}</td></tr>
-              <tr><td class="text-center">(a)(iii)</td><td>Government Dues (Accommodation, Water, Electricity, Telephone, Transport)</td><td>NIL</td><td>${val('lGovtDues')}</td></tr>
-              <tr><td class="text-center">(b)(i)</td><td>Income Tax including surcharge (PAN)</td><td>PAN: ${val('aPan')}</td><td>NIL</td></tr>
-              <tr><td class="text-center">(b)(ii-iv)</td><td>Wealth Tax / Sales Tax / Property Tax</td><td>NIL</td><td>NIL</td></tr>
-            </tbody>
-          </table>
-
-          <div class="font-bold pt-2">C. Personal Detail</div>
-          <table class="doc-table">
-            <tbody>
-              <tr><td class="w-1/3 font-semibold">GPF / CPF / PRAN No.</td><td>${val('aPran')}</td><td class="w-1/4 font-semibold">Gender (M/F)</td><td>${val('aGender')}</td></tr>
-              <tr><td class="font-semibold">Date of Birth (DD/MM/YYYY)</td><td>${val('aDob')}</td><td class="font-semibold">Class / Group (A/B/C)</td><td>${val('aGroup')}</td></tr>
-              <tr><td class="font-semibold">Cadre</td><td>${val('aDept')}</td><td class="font-semibold">Home District</td><td>${val('aDist')}</td></tr>
-            </tbody>
-          </table>
-
-          <p class="pt-2">I hereby declare that the above details are true to the best of my knowledge and belief.</p>
-          <div class="flex justify-between items-end pt-8">
+          <p class="pt-1">I hereby declare that the above details are true to the best of my knowledge and belief.</p>
+          <div class="flex justify-between items-end pt-6">
             <div><div><strong>Place:</strong> ${val('aPlace')}</div><div><strong>Date:</strong> ___________________</div></div>
             <div class="text-right">
-              <div class="mb-6"><strong>Signature:</strong> ________________________</div>
+              <div class="mb-5"><strong>Signature of Employee:</strong> ______________________</div>
               <div><strong>Name of Employee:</strong> ${val('aName')}</div>
               <div><strong>Designation:</strong> ${val('aDesig')}</div>
               <div><strong>Department:</strong> ${val('aDept')}</div>
             </div>
           </div>
-          <div class="text-[10px] text-slate-500 pt-2 border-t">
-            Note: Please sign each page of the declaration. Asset declaration form must be in A4 size white paper with computer typed (single side) prescribed format.
+          <div class="text-[10px] text-slate-600 pt-2 border-t">
+            Note: Please sign each page of the declaration. Asset declaration form must be in A4 size white paper with computer typed (single side) in prescribed format.
           </div>
         </div>
       `;
@@ -1413,7 +1600,7 @@
     function collectState() {
       const inputs = {};
       document.querySelectorAll('input[id], select[id]').forEach(el => { if (el.type !== 'file') inputs[el.id] = el.value; });
-      return { inputs, tdsRows, slipMonths, slipMode };
+      return { inputs, tdsRows, slipMonths, slipMode, bankLoans };
     }
     function applyState(state) {
       if (!state) return;
@@ -1424,6 +1611,7 @@
       if (Array.isArray(state.tdsRows) && state.tdsRows.length) tdsRows = state.tdsRows;
       if (Array.isArray(state.slipMonths)) slipMonths = state.slipMonths;
       if (state.slipMode) slipMode = state.slipMode;
+      if (Array.isArray(state.bankLoans) && state.bankLoans.length) bankLoans = state.bankLoans;
     }
     function autoSave() {
       try {
@@ -1461,6 +1649,7 @@
     } catch (e) {}
     updateCalc();
     renderTdsEditor();
+    renderBankLoanInputs();
     switchTab('calc');
   </script>
 </body>
