@@ -38,15 +38,17 @@
       .tds-grid-table { font-size: 8.5px !important; }
       .tds-grid-table th, .tds-grid-table td { padding: 2px 2.5px !important; }
       .asset-page-full {
-        min-height: 274mm;
+        min-height: 248mm;
         display: flex !important;
         flex-direction: column;
         justify-content: space-between;
+        page-break-inside: avoid;
+        break-inside: avoid;
       }
-      .asset-table { font-size: 11px !important; }
-      .asset-table-p1 tbody td { height: 22mm !important; padding: 5px 5px !important; }
-      .asset-table-p2 tbody td { height: 39mm !important; padding: 6px 5px !important; }
-      .asset-table-p3 th, .asset-table-p3 td { padding: 3.5px 5px !important; font-size: 10px !important; }
+      .asset-table { font-size: 10.5px !important; }
+      .asset-table-p1 tbody td { height: 18mm !important; padding: 4px 5px !important; }
+      .asset-table-p2 tbody td { height: 35mm !important; padding: 5px 5px !important; }
+      .asset-table-p3 th, .asset-table-p3 td { padding: 3px 5px !important; font-size: 10px !important; }
     }
   </style>
 </head>
@@ -1550,7 +1552,7 @@
               <div>* Dependant here means a person substantially dependent on the income of the employee.</div>
             </div>
           </div>
-          <div class="text-right pt-8 pb-2 font-bold text-xs">Signature of Employee</div>
+          <div class="text-right pt-4 pb-1 font-bold text-xs">Signature of Employee</div>
         </div>
 
         <!-- ==================== PAGE 2: IMMOVABLE ASSETS ==================== -->
@@ -1610,7 +1612,7 @@
             </tbody>
           </table>
           </div>
-          <div class="text-right pt-8 pb-2 font-bold text-xs">Signature of Employee</div>
+          <div class="text-right pt-4 pb-1 font-bold text-xs">Signature of Employee</div>
         </div>
 
         <!-- ==================== PAGE 3: LIABILITIES & PERSONAL DETAILS ==================== -->
