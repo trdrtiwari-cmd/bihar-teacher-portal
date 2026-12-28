@@ -64,14 +64,26 @@
           <p class="text-[11px] text-slate-300">Salary Calculator • HRMS Pay-Slip • 4-Page TDS / Form 16 • Assets &amp; Liabilities • प्रपत्र-I Arrear</p>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span id="saveIndicator" class="hidden text-emerald-300 font-medium mr-1">✓ Auto-saved</span>
-        <button id="btnMasterPdf" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 rounded-lg font-semibold transition shadow-sm" title="Upload Monthly Pay-Slip or Annual HRMS PDF to auto-fill Salary Calculator, Pay-Slip, 4-Page TDS & Assets/Liabilities">
-          ⚡ Upload PDF (Sync All Tabs)
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span id="saveIndicator" class="hidden text-emerald-300 font-medium mr-1">✓ Saved</span>
+        <button id="btnMasterPdf" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 rounded-lg font-semibold transition shadow-sm" title="Upload Monthly Pay-Slip or Annual HRMS PDF to auto-fill all tabs">
+          ⚡ Upload PDF (Sync All)
         </button>
         <input type="file" id="masterPdfInput" accept="application/pdf" multiple class="hidden" />
-        <button id="btnSaveAll" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 rounded-lg font-semibold transition">Save Backup (.json)</button>
-        <button id="btnLoadAll" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 rounded-lg font-semibold transition">Load Backup</button>
+        <button id="btnNewEntry" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 rounded-lg font-semibold transition" title="Start a clean blank entry for a new person">
+          + New Entry
+        </button>
+        <button id="btnSaveEntry" class="px-2.5 py-1.5 bg-teal-600 hover:bg-teal-700 rounded-lg font-semibold transition" title="Save current employee's data across all tabs into Saved Entries">
+          💾 Save Entry
+        </button>
+        <button id="btnOpenEntries" class="px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 rounded-lg font-semibold transition" title="Switch between or delete saved employee entries">
+          Saved (<span id="savedEntriesCount">0</span>)
+        </button>
+        <button id="btnClearAll" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 rounded-lg font-semibold transition" title="Clear all current data across all tabs">
+          🗑 Clear All
+        </button>
+        <button id="btnSaveAll" class="px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 rounded-lg font-semibold transition" title="Download portable JSON backup">Backup</button>
+        <button id="btnLoadAll" class="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 rounded-lg font-semibold transition" title="Restore JSON backup">Restore</button>
         <input type="file" id="backupInput" accept=".json" class="hidden" />
       </div>
     </div>
@@ -446,6 +458,26 @@
       <iframe id="arrearFrame" src="arrear.html" class="w-full h-[85vh] bg-white rounded-2xl shadow-sm border border-slate-200"></iframe>
     </section>
 
+
+    <!-- Saved Employee Entries Modal -->
+    <div id="entriesModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Saved Employee Entries</h3>
+            <p class="text-xs text-slate-500">Click Load to switch to any saved person without mixing data. Stored privately in this browser.</p>
+          </div>
+          <button id="btnCloseEntries" class="px-2.5 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg">Close</button>
+        </div>
+        <div id="entriesList" class="p-4 max-h-96 overflow-y-auto divide-y divide-slate-100 text-sm">
+          <div class="text-center py-6 text-slate-400">No saved entries yet. Click "💾 Save Entry" to save the current employee.</div>
+        </div>
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center text-xs">
+          <span class="text-slate-500">Tip: Uploading a different person's PDF auto-saves the previous person here!</span>
+          <button id="btnClearSavedEntries" class="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-semibold rounded-lg">Delete All Saved</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <script>
@@ -618,23 +650,73 @@
       return results;
     }
 
-    // Parse Annual HRMS Statement PDF into 12-month rows for TDS
-    function parseAnnualHrmsForTds(pages) {
+    // Parse Annual HRMS Statement PDF into 12-month rows + Arrear row for TDS & All Tabs
+    function parseAnnualHrmsForTds(pages, filename = '') {
       const full = pages.map(x => x.text).join(' ');
-      const info = {
-        name: (full.match(/Employee\s*Name\s*[:\-]?\s*([A-Z.\s]+?)(?=\s+(?:GPF|PRAN|PAN|Designation|Bill|HRMS))/i) || [])[1]?.trim() || '',
-        desig: (full.match(/Designation\s*[:\-]?\s*([A-Za-z0-9\s()-]+?)(?=\s+(?:Current|Department|HRMS|Report|20\d{2}))/i) || [])[1]?.trim() || '',
-        pran: (full.match(/GPF\/PRAN\s*No\.?\s*[:\-]?\s*([A-Z0-9]+)/i) || [])[1] || '',
-        pan: (full.match(/PAN\s*No\.?\s*[:\-]?\s*([A-Z]{5}\d{4}[A-Z])/i) || [])[1] || ''
+      const allLines = pages.flatMap(x => x.lines);
+      const stopRe = '(?=\\s+(?:Employee\\s*ID|Employee\\s*Code|Employee\\s*Name|GPF|PRAN|PAN|Designation|Current\\s*Office|Current\\s*Department|Department|Report\\s*Generated|Bill\\s*Type|HRMS|Summary|Salary\\s*statement|Voucher|Page\\s+\\d)|$)';
+
+      const findMeta = (re) => {
+        for (const ln of allLines) {
+          const m = ln.match(re);
+          if (m && m[1] && m[1].trim()) return m[1].replace(/^[:\-\s]+/, '').trim();
+        }
+        const m2 = full.match(re);
+        return (m2 && m2[1]) ? m2[1].replace(/^[:\-\s]+/, '').trim() : '';
       };
-      const monthRows = {};
+
+      const officeRaw = findMeta(new RegExp(`(?:Current\\s*)?Office\\s*[:\\-]?\\s*([^\\n]{2,80}?)${stopRe}`, 'i'));
+      // Try to extract district/treasury from office (e.g., "District Education Office MADHUBANI (4804)")
+      const distMatch = officeRaw.match(/Office\s+([A-Z][A-Za-z\s]+?)(?:\s*\(\d+\)|$)/i);
+
+      const info = {
+        empCode: findMeta(/Employee\s*(?:ID|Code)\s*[:\-]?\s*(\d{4,15})/i),
+        name: findMeta(new RegExp(`(?:Employee\\s*Name|Salary\\s*statement)\\s*[:\\-]?\\s*([A-Za-z][A-Za-z.\\s]{2,50}?)${stopRe}`, 'i')),
+        desig: findMeta(new RegExp(`Designation\\s*[:\\-]?\\s*([^\\n]{2,60}?)${stopRe}`, 'i')),
+        pran: findMeta(/(?:GPF\s*\/\s*PRAN|PRAN|GPF)\s*(?:No\.?)?\s*[:\-]?\s*([A-Z0-9]{6,20})/i),
+        pan: findMeta(/PAN\s*(?:No\.?)?\s*[:\-]?\s*([A-Z]{5}\d{4}[A-Z])/i),
+        office: officeRaw,
+        department: findMeta(new RegExp(`(?:Current\\s*)?Department\\s*[:\\-]?\\s*([^\\n]{2,60}?)${stopRe}`, 'i')),
+        treasury: distMatch ? distMatch[1].trim().toUpperCase() : ''
+      };
+
+      // Infer FY from filename if present (e.g., 2024-25.pdf)
+      const fyMatch = filename.match(/(20\d{2})\s*[-_]\s*(\d{2,4})/);
+      const fnStartYr = fyMatch ? parseInt(fyMatch[1], 10) : null;
+      const fnEndYr = fyMatch ? (fyMatch[2].length === 2 ? parseInt(fyMatch[1].slice(0,2) + fyMatch[2], 10) : parseInt(fyMatch[2], 10)) : null;
+
+      const MONTH_NUM = { Jan:'01', Feb:'02', Mar:'03', Apr:'04', May:'05', Jun:'06', Jul:'07', Aug:'08', Sep:'09', Oct:'10', Nov:'11', Dec:'12' };
+      const monthRows = {}; // keyed by YYYY-MM for exact chronological sorting
+      const arrearTotals = { basic:0, da:0, hra:0, med:0, ta:0, daTa:0, other:0, nps:0, gis:0, ptax:0, hba:0, tds:0 };
       let activeCols = null;
+      let activeTotalX = null;
+      let activeBillType = 'PayBill';
 
       for (const pg of pages) {
-        const isSum = /\bSummary\b/i.test(pg.text) && !/Basic\s*Pay/i.test(pg.text);
+        const isSum = /\bSummary\b/i.test(pg.text) && !/Basic\s*Pay/i.test(pg.text) && !/Earning\s*Details/i.test(pg.text);
         if (isSum) continue;
-        // Find month headers
-        const cands = pg.items.filter(it => it.str.length <= 15 && /(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i.test(it.str));
+
+        const isOtherPay = /Other\s*Payment\s*Detail/i.test(pg.text);
+        if (isOtherPay) {
+          activeBillType = 'Other';
+        } else {
+          const btM = pg.text.match(/Bill\s*Type\s*:\s*([A-Za-z0-9 _/-]+?)(?=\s+(?:HRMS|Report|Designation|Employee|GPF|PAN|20\d{2})|$)/i);
+          if (btM) activeBillType = btM[1].trim();
+        }
+        const isArrearBill = /Arrear|Diff|Suppl/i.test(activeBillType);
+
+        // Detect month column headers (supports wrapped 2-line headers)
+        const cands = [];
+        for (const it of pg.items) {
+          if (it.str.length > 16) continue;
+          const mm = it.str.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i);
+          if (!mm) continue;
+          const mon = mm[1].charAt(0).toUpperCase() + mm[1].slice(1).toLowerCase();
+          if (!MONTH_NUM[mon]) continue;
+          const ym = it.str.match(/(20\d{2})/);
+          cands.push({ ...it, mon, year: ym ? parseInt(ym[1], 10) : null });
+        }
+
         const bands = [];
         for (const c of cands) {
           let b = bands.find(x => Math.abs(x.y - c.y) <= 18);
@@ -642,22 +724,65 @@
           b.items.push(c);
         }
         bands.sort((a, b) => b.items.length - a.items.length);
+
+        let headerY = null;
         if (bands[0] && bands[0].items.length >= 6) {
-          activeCols = bands[0].items.sort((a, b) => a.cx - b.cx).slice(0, 12).map(it => {
-            const mm = it.str.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i)[1];
-            const mon = mm.charAt(0).toUpperCase() + mm.slice(1).toLowerCase();
-            const ym = it.str.match(/(20\d{2})/) || pg.items.find(x => /(20\d{2})/.test(x.str) && Math.abs(x.cx - it.cx) <= 35 && Math.abs(x.y - it.y) <= 30)?.str.match(/(20\d{2})/);
-            const yr = ym ? ym[1] : '2025';
-            return { cx: it.cx, short: `${mon}-${yr.slice(2)}` };
-          });
+          headerY = bands[0].y;
+          const sortedC = bands[0].items.sort((a, b) => a.cx - b.cx);
+          const uniq = [];
+          for (const col of sortedC) {
+            if (!uniq.length || Math.abs(col.cx - uniq[uniq.length - 1].cx) > 15) uniq.push(col);
+          }
+          // Pair nearby 4-digit year if wrapped onto adjacent line
+          for (const col of uniq) {
+            if (!col.year) {
+              const nearYr = pg.items.find(it => /(20\d{2})/.test(it.str) && Math.abs(it.cx - col.cx) <= 35 && Math.abs(it.y - col.y) <= 30);
+              if (nearYr) col.year = parseInt(nearYr.str.match(/(20\d{2})/)[1], 10);
+            }
+          }
+          const knownMarDec = uniq.find(c => c.year && !['Jan','Feb'].includes(c.mon));
+          const knownJanFeb = uniq.find(c => c.year && ['Jan','Feb'].includes(c.mon));
+          const startYr = knownMarDec ? knownMarDec.year : (knownJanFeb ? knownJanFeb.year - 1 : (fnStartYr || new Date().getFullYear()));
+          const endYr = knownJanFeb ? knownJanFeb.year : (fnEndYr || startYr + 1);
+          for (const col of uniq) {
+            if (!col.year) col.year = ['Jan','Feb'].includes(col.mon) ? endYr : startYr;
+          }
+          const totItem = pg.items.find(it => /^Total$/i.test(it.str) && Math.abs(it.y - headerY) <= 25 && it.cx > uniq[uniq.length - 1].cx + 10);
+          activeTotalX = totItem ? totItem.cx : null;
+          activeCols = uniq.slice(0, 12).map(c => ({
+            cx: c.cx,
+            sortKey: `${c.year}-${MONTH_NUM[c.mon]}`,
+            short: `${c.mon}-${String(c.year).slice(2)}`,
+            year: c.year,
+            mon: c.mon
+          }));
+          // Pre-create all 12 months in order for PayBill
+          if (!isArrearBill && !isOtherPay) {
+            activeCols.forEach(c => {
+              if (!monthRows[c.sortKey]) {
+                monthRows[c.sortKey] = { sortKey: c.sortKey, month: c.short, basic:0, da:0, hra:0, med:0, ta:0, daTa:0, other:0, nps:0, gis:0, ptax:0, hba:0, tds:0 };
+              }
+            });
+          }
         }
         if (!activeCols) continue;
-        const firstX = activeCols[0].cx;
-        const spacing = (activeCols[activeCols.length - 1].cx - firstX) / Math.max(1, activeCols.length - 1);
-        const maxDist = Math.max(spacing * 0.65, 22);
 
-        const dataItems = pg.items.filter(it => it.cx >= firstX - spacing * 0.45 && /^-?\d+(\.\d+)?$/.test(it.str.replace(/,/g, '')));
-        const labelItems = pg.items.filter(it => it.cx < firstX - spacing * 0.45);
+        const firstX = activeCols[0].cx;
+        const lastX = activeCols[activeCols.length - 1].cx;
+        const spacing = (lastX - firstX) / Math.max(1, activeCols.length - 1);
+        const maxDist = Math.max(spacing * 0.65, 22);
+        const totalCutoffX = activeTotalX ? (activeTotalX - spacing * 0.4) : (lastX + spacing * 0.7);
+
+        const dataItems = pg.items.filter(it => {
+          if (headerY !== null && Math.abs(it.y - headerY) <= 15) return false;
+          if (it.cx < firstX - spacing * 0.45 || it.cx >= totalCutoffX) return false;
+          return /^-?\d+(\.\d+)?$/.test(it.str.replace(/,/g, ''));
+        });
+        const labelItems = pg.items.filter(it => {
+          if (headerY !== null && Math.abs(it.y - headerY) <= 15) return false;
+          return it.cx < firstX - spacing * 0.45;
+        });
+
         const numRows = [];
         for (const di of dataItems) {
           let r = numRows.find(x => Math.abs(x.y - di.y) <= 5);
@@ -665,36 +790,64 @@
           r.items.push({ ...di, val: parseFloat(di.str.replace(/,/g, '')) });
         }
         const valid = numRows.filter(r => r.items.length >= 4).sort((a, b) => b.y - a.y);
+
         for (let i = 0; i < valid.length; i++) {
           const row = valid[i];
           const prevY = i > 0 ? valid[i - 1].y : row.y + 40;
           const nextY = i < valid.length - 1 ? valid[i + 1].y : row.y - 40;
           const yTop = Math.min(row.y + 26, (row.y + prevY) / 2);
           const yBot = Math.max(row.y - 22, (row.y + nextY) / 2);
-          const lbl = labelItems.filter(l => l.y <= yTop && l.y >= yBot).sort((a, b) => Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x).map(l => l.str).join(' ');
+          const lbl = labelItems
+            .filter(l => l.y <= yTop && l.y >= yBot)
+            .sort((a, b) => Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x)
+            .map(l => l.str).join(' ').replace(/\s+/g, ' ').trim();
+          if (!lbl) continue;
+
+          // Ignore totals & net rows (we compute those dynamically)
+          if (/Total\s*(Earning|Deduction|Net)|Gross\s*(Amount|Deduction)|Payee\s*Recovery|HOA\s*Recovery/i.test(lbl)) continue;
+
           let field = null;
+          let additive = false;
           if (/Basic\s*Pay/i.test(lbl)) field = 'basic';
+          else if (/DA\s*on\s*TA|Transport.*Dearness/i.test(lbl)) field = 'daTa';
           else if (/Dearness\s*Allowance|\bDA\b/i.test(lbl)) field = 'da';
           else if (/House\s*Rent|\bHRA\b/i.test(lbl)) field = 'hra';
           else if (/Medical\s*Allowance/i.test(lbl)) field = 'med';
-          else if (/NPS|PRAN|GPF|CPS/i.test(lbl)) field = 'nps';
-          else if (/GIS\s*State|Group\s*Insurance/i.test(lbl)) field = 'gis';
-          else if (/Professional\s*Tax/i.test(lbl)) field = 'ptax';
-          else if (/Income\s*Tax|TDS/i.test(lbl)) field = 'tds';
+          else if (/Transport\s*Allowance|Conveyance|\bTA\b/i.test(lbl)) field = 'ta';
+          else if (/Special\s*Pay|Bonus|Other\s*Allow|Total\s*Other\s*Bill/i.test(lbl)) { field = 'other'; additive = true; }
+          else if (/NPS|GPF\s*(?:Sub|Ded|Cont)|CPS|Contributory\s*Pension|Tier\s*I/i.test(lbl) && !/PRAN\s*No/i.test(lbl)) { field = 'nps'; additive = true; }
+          else if (/GIS|GIC|Group\s*Ins/i.test(lbl)) { field = 'gis'; additive = true; }
+          else if (/Profession(?:al)?\s*Tax|\bP\.?\s*Tax\b/i.test(lbl)) { field = 'ptax'; additive = true; }
+          else if (/House\s*Building|\bHBA\b|Housing\s*Loan/i.test(lbl)) { field = 'hba'; additive = true; }
+          else if (/Income\s*Tax|\bTDS\b|\bI\.?\s*Tax\b/i.test(lbl)) { field = 'tds'; additive = true; }
           if (!field) continue;
 
           for (const di of row.items) {
             let best = -1, dist = Infinity;
             activeCols.forEach((c, idx) => { const d = Math.abs(di.cx - c.cx); if (d < dist && d <= maxDist) { dist = d; best = idx; } });
-            if (best !== -1) {
-              const key = activeCols[best].short;
-              if (!monthRows[key]) monthRows[key] = { month: key, basic:0, da:0, hra:0, med:0, ta:0, daTa:0, other:0, nps:0, gis:0, ptax:0, hba:0, tds:0 };
-              if (di.val > 0 || monthRows[key][field] === 0) monthRows[key][field] = di.val;
+            if (best === -1) continue;
+
+            if (isArrearBill) {
+              arrearTotals[field] = (arrearTotals[field] || 0) + di.val;
+            } else if (isOtherPay) {
+              if (di.val > 0) arrearTotals.other = (arrearTotals.other || 0) + di.val;
+            } else {
+              const c = activeCols[best];
+              if (!monthRows[c.sortKey]) {
+                monthRows[c.sortKey] = { sortKey: c.sortKey, month: c.short, basic:0, da:0, hra:0, med:0, ta:0, daTa:0, other:0, nps:0, gis:0, ptax:0, hba:0, tds:0 };
+              }
+              if (additive) {
+                monthRows[c.sortKey][field] = (monthRows[c.sortKey][field] || 0) + di.val;
+              } else if (di.val > 0 || monthRows[c.sortKey][field] === 0) {
+                monthRows[c.sortKey][field] = di.val;
+              }
             }
           }
         }
       }
-      return { info, rows: Object.values(monthRows) };
+
+      const sortedRows = Object.values(monthRows).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+      return { info, rows: sortedRows, arrearTotals };
     }
 
     // 1. SALARY CALCULATOR
@@ -784,8 +937,210 @@
     });
 
     // =============================================================
-    // UNIFIED ALL-TAB PDF SYNC ENGINE (Calculator + Pay-Slip + 4-Page TDS + Assets)
+    // UNIFIED ALL-TAB PDF SYNC ENGINE + MULTI-PERSON ISOLATION
     // =============================================================
+    const SAVED_ENTRIES_KEY = 'bihar_teacher_portal_saved_entries_v1';
+    let currentPersonKey = '';
+
+    function getPersonKeyFromMeta(meta) {
+      if (!meta) return '';
+      if (meta.empCode) return 'ID_' + String(meta.empCode).trim();
+      if (meta.pran) return 'PRAN_' + String(meta.pran).trim();
+      if (meta.pan) return 'PAN_' + String(meta.pan).trim().toUpperCase();
+      if (meta.empName) return 'NAME_' + meta.empName.trim().toUpperCase();
+      return '';
+    }
+
+    function getCurrentLoadedPersonKey() {
+      const id = val('sEmpId').trim();
+      const pran = val('sPran').trim() || val('tPran').trim() || val('aPran').trim();
+      const pan = val('sPan').trim() || val('tEmpPan').trim() || val('aPan').trim();
+      const name = val('sName').trim() || val('tEmpName').trim() || val('aName').trim();
+      if (currentPersonKey) return currentPersonKey;
+      if (id) return 'ID_' + id;
+      if (pran) return 'PRAN_' + pran;
+      if (pan) return 'PAN_' + pan.toUpperCase();
+      if (name) return 'NAME_' + name.toUpperCase();
+      return '';
+    }
+
+    function hasLoadedSalaryData() {
+      return slipMonths.length > 0 || tdsRows.some(r => r.basic > 0 || r.da > 0 || r.hra > 0);
+    }
+
+    function resetAllDataClean(clearStorage = false) {
+      currentPersonKey = '';
+      slipMonths = [];
+      slipMode = 'single';
+      bankLoans = [{ bank: 'NIL', amount: 'NIL' }];
+      finLoans = [{ name: 'NIL', amount: 'NIL' }];
+      tdsRows = MONTH_ORDER.map(m => ({
+        month: m, basic: 0, da: 0, hra: 0, med: 0, ta: 0, daTa: 0, other: 0,
+        nps: 0, gis: 0, ptax: 0, hba: 0, tds: 0
+      }));
+
+      // Reset Calculator
+      document.getElementById('cBasic').value = '0';
+      document.getElementById('cDaPct').value = '58';
+      document.getElementById('cHraPct').value = '5';
+      document.getElementById('cMed').value = '1000';
+      document.getElementById('cOtherAllow').value = '0';
+      document.getElementById('cGis').value = '30';
+      document.getElementById('cNpsPct').value = '10';
+      document.getElementById('cTds').value = '0';
+      document.getElementById('cOtherDed').value = '0';
+
+      // Reset Pay-Slip fields (preserve issuing institution defaults)
+      ['sMonth','sEmpId','sName','sDesig','sOffice','sGrade','sService','sDoj','sDor','sPran','sPan','sBankName','sBankAc','sIfsc'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      ['sBasic','sHra','sDa','sMed','sNps','sGis','sOtherDed'].forEach(id => document.getElementById(id).value = '0');
+      document.getElementById('sDays').value = '31';
+      document.getElementById('sPaid').value = '31';
+      document.getElementById('sLwp').value = '0';
+
+      // Reset TDS personal fields (keep Deductor/DDO/Regime defaults)
+      ['tPayLevel','tEmpName','tEmpDesig','tSchool','tEmpPan','tPran','tMob'].forEach(id => document.getElementById(id).value = '');
+      ['tOtherInc','tSbInt','tFdInt','tHraExempt','tLic80c','tOtherVia','tRelief89'].forEach(id => document.getElementById(id).value = '0');
+
+      // Reset Assets personal & family fields
+      ['aName','aRel','aAge','aDesig','aPlace','aPran','aAadhaar','aGender','aDob','aDist','aPan','aSpouse','aDep1','aDep2','aDep3'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.querySelectorAll('.asset-in').forEach(el => {
+        if (/^(m|i)[A-Z]/.test(el.id)) el.value = 'NIL';
+      });
+      document.getElementById('lGovtDues').value = 'NIL';
+
+      document.getElementById('slipStatus').classList.add('hidden');
+      document.getElementById('tdsImportStatus').classList.add('hidden');
+      document.getElementById('globalSyncBanner').classList.add('hidden');
+      setSlipMode('single');
+      renderBankLoanInputs();
+      renderFinLoanInputs();
+      updateCalc();
+      renderTdsEditor();
+      renderTax();
+      renderAssets();
+      if (clearStorage) {
+        try { localStorage.removeItem(PORTAL_KEY); } catch (e) {}
+        document.getElementById('saveIndicator').classList.add('hidden');
+      }
+    }
+
+    // ---- Saved Employee Entries Manager ----
+    function getSavedEntries() {
+      try {
+        const raw = localStorage.getItem(SAVED_ENTRIES_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) { return {}; }
+    }
+    function setSavedEntries(map) {
+      try { localStorage.setItem(SAVED_ENTRIES_KEY, JSON.stringify(map)); } catch (e) {}
+      document.getElementById('savedEntriesCount').textContent = Object.keys(map).length;
+    }
+    function saveCurrentEntryToList(silent = false) {
+      const name = val('sName').trim() || val('tEmpName').trim() || val('aName').trim();
+      const id = val('sEmpId').trim() || val('tPran').trim() || val('aPran').trim() || val('tEmpPan').trim();
+      if (!name && !id) {
+        if (!silent) alert('Please enter an Employee Name or upload a PDF before saving.');
+        return false;
+      }
+      const key = getCurrentLoadedPersonKey() || ('EMP_' + Date.now());
+      const entries = getSavedEntries();
+      entries[key] = {
+        key,
+        name: name || id,
+        id: id || '-',
+        savedAt: new Date().toISOString(),
+        state: collectState()
+      };
+      setSavedEntries(entries);
+      if (!silent) {
+        const gb = document.getElementById('globalSyncBanner');
+        document.getElementById('globalSyncMsg').textContent = `Saved entry for "${name || id}"! You can switch back to them anytime from "Saved (${Object.keys(entries).length})".`;
+        gb.classList.remove('hidden');
+      }
+      return true;
+    }
+
+    function renderEntriesModal() {
+      const entries = getSavedEntries();
+      const list = Object.values(entries).sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
+      const box = document.getElementById('entriesList');
+      if (!list.length) {
+        box.innerHTML = '<div class="text-center py-6 text-slate-400">No saved entries yet. Click "💾 Save Entry" to save the current employee.</div>';
+        return;
+      }
+      box.innerHTML = list.map(item => `
+        <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-slate-800">${item.name} <span class="text-xs font-normal text-slate-500">(${item.id})</span></div>
+            <div class="text-xs text-slate-400">Saved: ${new Date(item.savedAt).toLocaleString()}</div>
+          </div>
+          <div class="flex gap-1.5 text-xs">
+            <button data-load-entry="${item.key}" class="load-entry-btn px-3 py-1 bg-indigo-600 text-white hover:bg-indigo-700 rounded-md font-semibold">Load</button>
+            <button data-del-entry="${item.key}" class="del-entry-btn px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-md font-semibold">Delete</button>
+          </div>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('.load-entry-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = entries[btn.dataset.loadEntry];
+          if (!item) return;
+          resetAllDataClean(false);
+          applyState(item.state);
+          currentPersonKey = item.key;
+          renderBankLoanInputs();
+          renderFinLoanInputs();
+          setSlipMode(slipMode || 'single');
+          updateCalc(); renderTdsEditor(); renderTax(); renderAssets();
+          document.getElementById('entriesModal').classList.add('hidden');
+          const gb = document.getElementById('globalSyncBanner');
+          document.getElementById('globalSyncMsg').textContent = `Loaded saved entry: ${item.name} (${item.id})`;
+          gb.classList.remove('hidden');
+        });
+      });
+
+      box.querySelectorAll('.del-entry-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          delete entries[btn.dataset.delEntry];
+          setSavedEntries(entries);
+          renderEntriesModal();
+        });
+      });
+    }
+
+    document.getElementById('btnSaveEntry').addEventListener('click', () => saveCurrentEntryToList(false));
+    document.getElementById('btnNewEntry').addEventListener('click', () => {
+      if (hasLoadedSalaryData() && confirm('Save current employee to "Saved Entries" before starting a New Entry?')) {
+        saveCurrentEntryToList(true);
+      }
+      resetAllDataClean(false);
+      const gb = document.getElementById('globalSyncBanner');
+      document.getElementById('globalSyncMsg').textContent = 'Started a clean New Entry. Upload a PDF or fill in details manually.';
+      gb.classList.remove('hidden');
+    });
+    document.getElementById('btnClearAll').addEventListener('click', () => {
+      if (confirm('Clear ALL current data across Salary Calculator, Pay-Slip, 4-Page TDS & Assets/Liabilities?')) {
+        resetAllDataClean(true);
+      }
+    });
+    document.getElementById('btnOpenEntries').addEventListener('click', () => {
+      renderEntriesModal();
+      document.getElementById('entriesModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseEntries').addEventListener('click', () => {
+      document.getElementById('entriesModal').classList.add('hidden');
+    });
+    document.getElementById('btnClearSavedEntries').addEventListener('click', () => {
+      if (confirm('Delete ALL saved employee entries from this browser?')) {
+        setSavedEntries({});
+        renderEntriesModal();
+      }
+    });
+
     function syncEmployeeMetaToAllTabs(meta) {
       if (!meta) return;
       if (meta.empName) {
@@ -802,6 +1157,14 @@
       if (meta.office) {
         document.getElementById('sOffice').value = meta.office;
         if (!document.getElementById('aPlace').value) document.getElementById('aPlace').value = meta.office;
+        if (!document.getElementById('tSchool').value) document.getElementById('tSchool').value = meta.office;
+      }
+      if (meta.treasury) {
+        document.getElementById('tTreasury').value = meta.treasury;
+        if (!document.getElementById('aDist').value) document.getElementById('aDist').value = meta.treasury;
+      }
+      if (meta.department) {
+        document.getElementById('aDept').value = meta.department.toUpperCase();
       }
       if (meta.pran) {
         document.getElementById('sPran').value = meta.pran;
@@ -822,15 +1185,67 @@
       if (meta.ifsc) document.getElementById('sIfsc').value = meta.ifsc;
     }
 
+    function updateTdsPeriodFromRows(rows) {
+      const reg = rows.filter(r => !/ARREAR/i.test(r.month) && (r.basic > 0 || r.da > 0 || r.hra > 0 || r.sortKey));
+      if (!reg.length) return;
+      document.getElementById('tFrom').value = reg[0].month;
+      document.getElementById('tTo').value = reg[reg.length - 1].month;
+      const mStart = reg[0].month.match(/-(\d{2})$/);
+      const mEnd = reg[reg.length - 1].month.match(/-(\d{2})$/);
+      if (mStart && mEnd) {
+        const y1 = 2000 + parseInt(mStart[1], 10);
+        const y2 = 2000 + parseInt(mEnd[1], 10);
+        const fyStart = (y1 === y2) ? y1 : y1;
+        const fyEnd = (y1 === y2) ? (y1 + 1) : y2;
+        document.getElementById('tFy').value = `${fyStart}-${fyEnd}`;
+        document.getElementById('tAy').value = `${fyEnd}-${fyEnd + 1}`;
+        document.getElementById('aYear').value = `${fyStart}-${fyEnd}`;
+      }
+    }
+
     async function processPdfsAllTabs(fileList, sourceTab = 'master') {
       const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.pdf'));
       if (!files.length) return;
       let importedMonths = 0, lastSlip = null, lastRowForCalc = null;
+      let autoSwitchedNote = '';
 
       for (const file of files) {
         const pages = await extractPdfLines(file);
         const slips = parseMonthlyPaySlipPages(pages, file.name);
+        let incomingMeta = null;
+        let annResult = null;
+
         if (slips.length) {
+          incomingMeta = slips[0];
+        } else {
+          annResult = parseAnnualHrmsForTds(pages, file.name);
+          incomingMeta = {
+            empCode: annResult.info.empCode,
+            empName: annResult.info.name,
+            desig: annResult.info.desig,
+            pran: annResult.info.pran,
+            pan: annResult.info.pan,
+            office: annResult.info.office,
+            department: annResult.info.department,
+            treasury: annResult.info.treasury
+          };
+        }
+
+        // AUTO-ISOLATION: Detect if this PDF belongs to a DIFFERENT person!
+        const incomingKey = getPersonKeyFromMeta(incomingMeta);
+        const existingKey = getCurrentLoadedPersonKey();
+        if (incomingKey && existingKey && incomingKey !== existingKey && hasLoadedSalaryData()) {
+          saveCurrentEntryToList(true);
+          resetAllDataClean(false);
+          autoSwitchedNote = ` (Detected new employee — previous person's data was auto-saved to "Saved" so data never mixes!)`;
+        }
+        if (incomingKey) currentPersonKey = incomingKey;
+
+        if (slips.length) {
+          // If tdsRows currently has only empty placeholder rows (0s), clear placeholders so years don't mix
+          if (!tdsRows.some(r => r.basic > 0 || r.da > 0 || r.hra > 0)) {
+            tdsRows = [{ month: 'DA ARREAR', basic:0, da:0, hra:0, med:0, ta:0, daTa:0, other:0, nps:0, gis:0, ptax:0, hba:0, tds:0 }];
+          }
           for (const slip of slips) {
             lastSlip = slip;
             lastRowForCalc = slip;
@@ -846,16 +1261,16 @@
             if (idx >= 0) tdsRows[idx] = rowObj;
             else tdsRows.splice(tdsRows.length - 1, 0, rowObj);
           }
-        } else {
-          const ann = parseAnnualHrmsForTds(pages);
-          syncEmployeeMetaToAllTabs({
-            empName: ann.info.name, desig: ann.info.desig,
-            pran: ann.info.pran, pan: ann.info.pan
-          });
-          if (ann.rows.length) {
-            const nonZero = ann.rows.filter(r => r.basic > 0 || r.da > 0 || r.hra > 0);
-            tdsRows = [...ann.rows, { month: 'DA ARREAR', basic:0, da:0, hra:0, med:0, ta:0, daTa:0, other:0, nps:0, gis:0, ptax:0, hba:0, tds:0 }];
-            nonZero.forEach(r => {
+        } else if (annResult && annResult.rows.length) {
+          syncEmployeeMetaToAllTabs(incomingMeta);
+          const arr = annResult.arrearTotals;
+          tdsRows = [
+            ...annResult.rows,
+            { month: 'DA ARREAR', basic: arr.basic, da: arr.da, hra: arr.hra, med: arr.med, ta: arr.ta, daTa: arr.daTa, other: arr.other, nps: arr.nps, gis: arr.gis, ptax: arr.ptax, hba: arr.hba, tds: arr.tds }
+          ];
+          updateTdsPeriodFromRows(annResult.rows);
+          annResult.rows.forEach(r => {
+            if (r.basic > 0 || r.da > 0 || r.hra > 0) {
               upsertSlipMonth({
                 monthFull: r.month, monthShort: r.month,
                 basic: r.basic, hra: r.hra, da: r.da, med: r.med,
@@ -863,8 +1278,8 @@
               });
               lastRowForCalc = r;
               importedMonths++;
-            });
-          }
+            }
+          });
         }
       }
 
@@ -877,6 +1292,15 @@
         document.getElementById('sNps').value = lastSlip.nps;
         document.getElementById('sGis').value = lastSlip.gis;
         document.getElementById('sOtherDed').value = lastSlip.otherDed;
+      } else if (lastRowForCalc) {
+        document.getElementById('sMonth').value = lastRowForCalc.month;
+        document.getElementById('sBasic').value = lastRowForCalc.basic;
+        document.getElementById('sHra').value = lastRowForCalc.hra;
+        document.getElementById('sDa').value = lastRowForCalc.da;
+        document.getElementById('sMed').value = lastRowForCalc.med;
+        document.getElementById('sNps').value = lastRowForCalc.nps;
+        document.getElementById('sGis').value = lastRowForCalc.gis;
+        document.getElementById('sOtherDed').value = (lastRowForCalc.ptax || 0) + (lastRowForCalc.tds || 0);
       }
 
       // Sync latest month's Basic/DA%/HRA%/Med/GIS into Tab 1 Salary Calculator
@@ -889,6 +1313,7 @@
       }
 
       if (importedMonths > 0) {
+        updateTdsPeriodFromRows(tdsRows);
         updateCalc();
         if (slipMonths.length > 1) setSlipMode('multi');
         else renderSlip();
@@ -896,7 +1321,7 @@
         renderTax();
         renderAssets();
 
-        const msg = `Synced ${importedMonths} month(s) from ${files.length} PDF(s) across ALL tabs (Salary Calculator, Pay-Slip, 4-Page TDS/Form 16 & Assets/Liabilities)!`;
+        const msg = `Synced ${importedMonths} month(s) from ${files.length} PDF(s) across ALL tabs!${autoSwitchedNote}`;
         const gb = document.getElementById('globalSyncBanner');
         document.getElementById('globalSyncMsg').textContent = msg;
         gb.classList.remove('hidden');
@@ -1242,6 +1667,7 @@
       const regime = val('tRegime');
       // Aggregate Page 1 rows
       const tot = { basic:0, daReg:0, daArr:0, daAll:0, hra:0, med:0, ta:0, daTa:0, other:0, gross:0, nps:0, gis:0, ptax:0, hba:0, totDed:0, net:0, tds:0 };
+      const qSums = [{ paid:0, tds:0 }, { paid:0, tds:0 }, { paid:0, tds:0 }, { paid:0, tds:0 }];
       const p1RowsHtml = tdsRows.map(r => {
         const g = r.basic + r.da + r.hra + r.med + r.ta + r.daTa + r.other;
         const d = r.nps + r.gis + r.ptax + r.hba;
@@ -1251,6 +1677,12 @@
         if (isArr) tot.daArr += r.da; else tot.daReg += r.da;
         tot.daAll += r.da; tot.hra += r.hra; tot.med += r.med; tot.ta += r.ta; tot.daTa += r.daTa; tot.other += r.other;
         tot.gross += g; tot.nps += r.nps; tot.gis += r.gis; tot.ptax += r.ptax; tot.hba += r.hba; tot.totDed += d; tot.net += n; tot.tds += r.tds;
+        let qIdx = 3;
+        if (/^(Mar|Apr|May)/i.test(r.month)) qIdx = 0;
+        else if (/^(Jun|Jul|Aug)/i.test(r.month)) qIdx = 1;
+        else if (/^(Sep|Oct|Nov)/i.test(r.month)) qIdx = 2;
+        qSums[qIdx].paid += g;
+        qSums[qIdx].tds += r.tds;
         const cellVal = (v, bold = false) => {
           if (!v) return `<td style="text-align:center;color:#64748b">-</td>`;
           return `<td${bold ? ' style="font-weight:700"' : ''}>${v.toLocaleString('en-IN')}</td>`;
@@ -1428,11 +1860,11 @@
           <table class="doc-table text-center">
             <thead><tr><th>Quarter(s)</th><th>Receipt No. of Quarterly Statement</th><th>Amount Paid / Credited (Rs)</th><th>Tax Deducted (Rs)</th><th>Tax Deposited / Remitted (Rs)</th></tr></thead>
             <tbody>
-              <tr><td>Quarter 1</td><td></td><td>0</td><td>0</td><td>0</td></tr>
-              <tr><td>Quarter 2</td><td></td><td>0</td><td>0</td><td>0</td></tr>
-              <tr><td>Quarter 3</td><td></td><td>0</td><td>0</td><td>0</td></tr>
-              <tr><td>Quarter 4</td><td></td><td>${tot.tds > 0 ? tot.gross : 0}</td><td>${tot.tds}</td><td>${tot.tds}</td></tr>
-              <tr class="font-bold bg-slate-100"><td>Total</td><td></td><td>${tot.tds > 0 ? tot.gross : 0}</td><td>${tot.tds}</td><td>${tot.tds}</td></tr>
+              <tr><td>Quarter 1 (Mar–May)</td><td></td><td>${qSums[0].paid.toLocaleString('en-IN')}</td><td>${qSums[0].tds.toLocaleString('en-IN')}</td><td>${qSums[0].tds.toLocaleString('en-IN')}</td></tr>
+              <tr><td>Quarter 2 (Jun–Aug)</td><td></td><td>${qSums[1].paid.toLocaleString('en-IN')}</td><td>${qSums[1].tds.toLocaleString('en-IN')}</td><td>${qSums[1].tds.toLocaleString('en-IN')}</td></tr>
+              <tr><td>Quarter 3 (Sep–Nov)</td><td></td><td>${qSums[2].paid.toLocaleString('en-IN')}</td><td>${qSums[2].tds.toLocaleString('en-IN')}</td><td>${qSums[2].tds.toLocaleString('en-IN')}</td></tr>
+              <tr><td>Quarter 4 (Dec–Feb + Arr)</td><td></td><td>${qSums[3].paid.toLocaleString('en-IN')}</td><td>${qSums[3].tds.toLocaleString('en-IN')}</td><td>${qSums[3].tds.toLocaleString('en-IN')}</td></tr>
+              <tr class="font-bold bg-slate-100"><td>Total</td><td></td><td>${tot.gross.toLocaleString('en-IN')}</td><td>${tot.tds.toLocaleString('en-IN')}</td><td>${tot.tds.toLocaleString('en-IN')}</td></tr>
             </tbody>
           </table>
           <div class="font-bold text-[11px]">I. DETAILS OF TAX DEDUCTED AND DEPOSITED INTO CENTRAL GOVERNMENT ACCOUNT THROUGH BOOK ADJUSTMENT (BIN)</div>
@@ -1793,7 +2225,7 @@
     function collectState() {
       const inputs = {};
       document.querySelectorAll('input[id], select[id]').forEach(el => { if (el.type !== 'file') inputs[el.id] = el.value; });
-      return { inputs, tdsRows, slipMonths, slipMode, bankLoans, finLoans };
+      return { inputs, tdsRows, slipMonths, slipMode, bankLoans, finLoans, currentPersonKey };
     }
     function applyState(state) {
       if (!state) return;
@@ -1806,6 +2238,7 @@
       if (state.slipMode) slipMode = state.slipMode;
       if (Array.isArray(state.bankLoans) && state.bankLoans.length) bankLoans = state.bankLoans;
       if (Array.isArray(state.finLoans) && state.finLoans.length) finLoans = state.finLoans;
+      if (state.currentPersonKey) currentPersonKey = state.currentPersonKey;
     }
     function autoSave() {
       try {
@@ -1845,6 +2278,7 @@
     renderTdsEditor();
     renderBankLoanInputs();
     renderFinLoanInputs();
+    document.getElementById('savedEntriesCount').textContent = Object.keys(getSavedEntries()).length;
     switchTab('calc');
   </script>
 </body>
