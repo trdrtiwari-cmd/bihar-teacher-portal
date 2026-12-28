@@ -66,6 +66,10 @@
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <span id="saveIndicator" class="hidden text-emerald-300 font-medium mr-1">✓ Auto-saved</span>
+        <button id="btnMasterPdf" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 rounded-lg font-semibold transition shadow-sm" title="Upload Monthly Pay-Slip or Annual HRMS PDF to auto-fill Salary Calculator, Pay-Slip, 4-Page TDS & Assets/Liabilities">
+          ⚡ Upload PDF (Sync All Tabs)
+        </button>
+        <input type="file" id="masterPdfInput" accept="application/pdf" multiple class="hidden" />
         <button id="btnSaveAll" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 rounded-lg font-semibold transition">Save Backup (.json)</button>
         <button id="btnLoadAll" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 rounded-lg font-semibold transition">Load Backup</button>
         <input type="file" id="backupInput" accept=".json" class="hidden" />
@@ -83,6 +87,10 @@
   </header>
 
   <main class="max-w-[1440px] mx-auto p-3 md:p-6 space-y-6">
+    <div id="globalSyncBanner" class="no-print hidden bg-emerald-50 border border-emerald-300 text-emerald-900 px-4 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between gap-2">
+      <span id="globalSyncMsg"></span>
+      <button onclick="document.getElementById('globalSyncBanner').classList.add('hidden')" class="text-emerald-700 hover:text-emerald-900 font-bold px-2">×</button>
+    </div>
 
     <!-- ========================================================= -->
     <!-- TAB 1: SALARY CALCULATOR                                  -->
@@ -399,7 +407,7 @@
             </div>
           </div>
 
-          <!-- Page 3: Dynamic Bank Loans & Liabilities -->
+          <!-- Page 3: Dynamic Bank Loans, Financial Inst. Loans & Liabilities -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
@@ -408,10 +416,13 @@
               </div>
               <div id="bankLoansContainer" class="space-y-1.5"></div>
             </div>
-            <div class="space-y-1.5">
-              <h3 class="font-bold text-indigo-800">Page 3: Financial Inst. &amp; Govt. Dues</h3>
-              <div><label class="text-slate-500">(ii) Financial Inst. Loan (Name | Amt)</label><div class="flex gap-1"><input id="lFinName" value="NIL" class="asset-in w-3/5 px-2 py-1 border rounded" /><input id="lFinAmt" value="NIL" class="asset-in w-2/5 px-2 py-1 border rounded" /></div></div>
-              <div><label class="text-slate-500">(iii) Govt. Dues (All Sub-items)</label><input id="lGovtDues" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-indigo-800">Page 3: (ii) Loans from Financial Institutions</h3>
+                <button id="btnAddFinLoan" class="px-2.5 py-1 bg-indigo-600 text-white hover:bg-indigo-700 rounded text-[11px] font-semibold">+ Add Fin. Inst. Loan</button>
+              </div>
+              <div id="finLoansContainer" class="space-y-1.5"></div>
+              <div class="pt-1"><label class="text-slate-500">(iii) Govt. Dues (All Sub-items)</label><input id="lGovtDues" value="NIL" class="asset-in w-full px-2 py-1 border rounded" /></div>
             </div>
           </div>
         </div>
@@ -454,6 +465,7 @@
     let slipMode = 'single'; // 'single' | 'multi'
     let slipMonths = []; // [{ monthFull, monthShort, basic, hra, da, med, nps, gis, otherDed }]
     let bankLoans = [{ bank: 'NIL', amount: 'NIL' }];
+    let finLoans = [{ name: 'NIL', amount: 'NIL' }];
 
     // Navigation
     function switchTab(tab) {
@@ -771,9 +783,150 @@
       renderSlip();
     });
 
+    // =============================================================
+    // UNIFIED ALL-TAB PDF SYNC ENGINE (Calculator + Pay-Slip + 4-Page TDS + Assets)
+    // =============================================================
+    function syncEmployeeMetaToAllTabs(meta) {
+      if (!meta) return;
+      if (meta.empName) {
+        document.getElementById('sName').value = meta.empName;
+        document.getElementById('tEmpName').value = meta.empName;
+        document.getElementById('aName').value = meta.empName;
+      }
+      if (meta.empCode) document.getElementById('sEmpId').value = meta.empCode;
+      if (meta.desig) {
+        document.getElementById('sDesig').value = meta.desig;
+        document.getElementById('tEmpDesig').value = meta.desig;
+        document.getElementById('aDesig').value = meta.desig;
+      }
+      if (meta.office) {
+        document.getElementById('sOffice').value = meta.office;
+        if (!document.getElementById('aPlace').value) document.getElementById('aPlace').value = meta.office;
+      }
+      if (meta.pran) {
+        document.getElementById('sPran').value = meta.pran;
+        document.getElementById('tPran').value = meta.pran;
+        document.getElementById('aPran').value = meta.pran;
+      }
+      if (meta.pan) {
+        document.getElementById('sPan').value = meta.pan;
+        document.getElementById('tEmpPan').value = meta.pan;
+        document.getElementById('aPan').value = meta.pan;
+      }
+      if (meta.grade) document.getElementById('sGrade').value = meta.grade;
+      if (meta.doj) document.getElementById('sDoj').value = meta.doj;
+      if (meta.dor) document.getElementById('sDor').value = meta.dor;
+      if (meta.service) document.getElementById('sService').value = meta.service;
+      if (meta.bankName) document.getElementById('sBankName').value = meta.bankName;
+      if (meta.bankAc) document.getElementById('sBankAc').value = meta.bankAc;
+      if (meta.ifsc) document.getElementById('sIfsc').value = meta.ifsc;
+    }
+
+    async function processPdfsAllTabs(fileList, sourceTab = 'master') {
+      const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.pdf'));
+      if (!files.length) return;
+      let importedMonths = 0, lastSlip = null, lastRowForCalc = null;
+
+      for (const file of files) {
+        const pages = await extractPdfLines(file);
+        const slips = parseMonthlyPaySlipPages(pages, file.name);
+        if (slips.length) {
+          for (const slip of slips) {
+            lastSlip = slip;
+            lastRowForCalc = slip;
+            importedMonths++;
+            syncEmployeeMetaToAllTabs(slip);
+            upsertSlipMonth({
+              monthFull: slip.monthFull, monthShort: slip.monthShort,
+              basic: slip.basic, hra: slip.hra, da: slip.da, med: slip.med,
+              nps: slip.nps, gis: slip.gis, otherDed: slip.otherDed
+            });
+            const idx = tdsRows.findIndex(r => r.month.toLowerCase() === slip.monthShort.toLowerCase());
+            const rowObj = { month: slip.monthShort, basic: slip.basic, da: slip.da, hra: slip.hra, med: slip.med, ta: 0, daTa: 0, other: 0, nps: slip.nps, gis: slip.gis, ptax: slip.ptax, hba: 0, tds: slip.tds };
+            if (idx >= 0) tdsRows[idx] = rowObj;
+            else tdsRows.splice(tdsRows.length - 1, 0, rowObj);
+          }
+        } else {
+          const ann = parseAnnualHrmsForTds(pages);
+          syncEmployeeMetaToAllTabs({
+            empName: ann.info.name, desig: ann.info.desig,
+            pran: ann.info.pran, pan: ann.info.pan
+          });
+          if (ann.rows.length) {
+            const nonZero = ann.rows.filter(r => r.basic > 0 || r.da > 0 || r.hra > 0);
+            tdsRows = [...ann.rows, { month: 'DA ARREAR', basic:0, da:0, hra:0, med:0, ta:0, daTa:0, other:0, nps:0, gis:0, ptax:0, hba:0, tds:0 }];
+            nonZero.forEach(r => {
+              upsertSlipMonth({
+                monthFull: r.month, monthShort: r.month,
+                basic: r.basic, hra: r.hra, da: r.da, med: r.med,
+                nps: r.nps, gis: r.gis, otherDed: (r.ptax || 0) + (r.tds || 0)
+              });
+              lastRowForCalc = r;
+              importedMonths++;
+            });
+          }
+        }
+      }
+
+      if (lastSlip) {
+        document.getElementById('sMonth').value = lastSlip.monthFull;
+        document.getElementById('sBasic').value = lastSlip.basic;
+        document.getElementById('sHra').value = lastSlip.hra;
+        document.getElementById('sDa').value = lastSlip.da;
+        document.getElementById('sMed').value = lastSlip.med;
+        document.getElementById('sNps').value = lastSlip.nps;
+        document.getElementById('sGis').value = lastSlip.gis;
+        document.getElementById('sOtherDed').value = lastSlip.otherDed;
+      }
+
+      // Sync latest month's Basic/DA%/HRA%/Med/GIS into Tab 1 Salary Calculator
+      if (lastRowForCalc && lastRowForCalc.basic > 0) {
+        document.getElementById('cBasic').value = lastRowForCalc.basic;
+        if (lastRowForCalc.da > 0) document.getElementById('cDaPct').value = Math.round((lastRowForCalc.da / lastRowForCalc.basic) * 1000) / 10;
+        if (lastRowForCalc.hra > 0) document.getElementById('cHraPct').value = Math.round((lastRowForCalc.hra / lastRowForCalc.basic) * 1000) / 10;
+        if (lastRowForCalc.med > 0) document.getElementById('cMed').value = lastRowForCalc.med;
+        if (lastRowForCalc.gis > 0) document.getElementById('cGis').value = lastRowForCalc.gis;
+      }
+
+      if (importedMonths > 0) {
+        updateCalc();
+        if (slipMonths.length > 1) setSlipMode('multi');
+        else renderSlip();
+        renderTdsEditor();
+        renderTax();
+        renderAssets();
+
+        const msg = `Synced ${importedMonths} month(s) from ${files.length} PDF(s) across ALL tabs (Salary Calculator, Pay-Slip, 4-Page TDS/Form 16 & Assets/Liabilities)!`;
+        const gb = document.getElementById('globalSyncBanner');
+        document.getElementById('globalSyncMsg').textContent = msg;
+        gb.classList.remove('hidden');
+
+        if (sourceTab === 'slip') {
+          const st = document.getElementById('slipStatus');
+          st.classList.remove('hidden'); st.textContent = msg;
+        } else if (sourceTab === 'tds') {
+          const st = document.getElementById('tdsImportStatus');
+          st.classList.remove('hidden'); st.textContent = msg;
+        }
+      } else {
+        alert('Could not detect Bihar HRMS Pay-Slip or Annual Statement data in the selected PDF(s).');
+      }
+    }
+
+    const masterPdfInput = document.getElementById('masterPdfInput');
+    document.getElementById('btnMasterPdf').addEventListener('click', () => masterPdfInput.click());
+    masterPdfInput.addEventListener('change', async (e) => {
+      await processPdfsAllTabs(e.target.files, 'master');
+      masterPdfInput.value = '';
+    });
+
     const slipPdfInput = document.getElementById('slipPdfInput');
     document.getElementById('btnUploadSlipPdf').addEventListener('click', () => slipPdfInput.click());
     slipPdfInput.addEventListener('change', async (e) => {
+      await processPdfsAllTabs(e.target.files, 'slip');
+      slipPdfInput.value = '';
+    });
+    if (false) { // legacy block replaced
       const files = Array.from(e.target.files).filter(f => f.name.toLowerCase().endsWith('.pdf'));
       if (!files.length) return;
       let importedMonths = 0, lastSlip = null;
@@ -852,7 +1005,7 @@
         alert('Could not detect Bihar HRMS Pay-Slip or Annual Statement data in the selected PDF(s).');
       }
       slipPdfInput.value = '';
-    });
+    }
 
     function renderSlip() {
       // Update multi-month chips
@@ -1072,41 +1225,7 @@
     const tdsPdfInput = document.getElementById('tdsPdfInput');
     document.getElementById('btnUploadTdsPdf').addEventListener('click', () => tdsPdfInput.click());
     tdsPdfInput.addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files).filter(f => f.name.toLowerCase().endsWith('.pdf'));
-      if (!files.length) return;
-      let count = 0;
-      for (const file of files) {
-        const pages = await extractPdfLines(file);
-        const slips = parseMonthlyPaySlipPages(pages, file.name);
-        if (slips.length) {
-          for (const slip of slips) {
-            if (slip.empName) document.getElementById('tEmpName').value = slip.empName;
-            if (slip.desig) document.getElementById('tEmpDesig').value = slip.desig;
-            if (slip.pan) document.getElementById('tEmpPan').value = slip.pan;
-            if (slip.pran) document.getElementById('tPran').value = slip.pran;
-            const idx = tdsRows.findIndex(r => r.month.toLowerCase() === slip.monthShort.toLowerCase());
-            const obj = { month: slip.monthShort, basic: slip.basic, da: slip.da, hra: slip.hra, med: slip.med, ta: 0, daTa: 0, other: 0, nps: slip.nps, gis: slip.gis, ptax: slip.ptax, hba: 0, tds: slip.tds };
-            if (idx >= 0) tdsRows[idx] = obj;
-            else tdsRows.splice(tdsRows.length - 1, 0, obj);
-            count++;
-          }
-        } else {
-          const ann = parseAnnualHrmsForTds(pages);
-          if (ann.info.name) document.getElementById('tEmpName').value = ann.info.name;
-          if (ann.info.desig) document.getElementById('tEmpDesig').value = ann.info.desig;
-          if (ann.info.pan) document.getElementById('tEmpPan').value = ann.info.pan;
-          if (ann.info.pran) document.getElementById('tPran').value = ann.info.pran;
-          if (ann.rows.length) {
-            tdsRows = [...ann.rows, { month: 'DA ARREAR', basic:0, da:0, hra:0, med:0, ta:0, daTa:0, other:0, nps:0, gis:0, ptax:0, hba:0, tds:0 }];
-            count++;
-          }
-        }
-      }
-      const st = document.getElementById('tdsImportStatus');
-      st.classList.remove('hidden');
-      st.textContent = `Imported salary data from ${count} PDF file(s). All 4 pages updated automatically.`;
-      renderTdsEditor();
-      renderTax();
+      await processPdfsAllTabs(e.target.files, 'tds');
       tdsPdfInput.value = '';
     });
 
@@ -1455,6 +1574,14 @@
 
     // =============================================================
     // 4. ASSETS & LIABILITIES DECLARATION (3-Page Exact Format, Centered Cells, Multi-Bank Loans)
+    function isMeaningfulLoan(name, amt) {
+      const n = (name || '').trim().toUpperCase();
+      const a = (amt || '').trim().toUpperCase();
+      const nOk = n !== '' && n !== 'NIL' && n !== '-';
+      const aOk = a !== '' && a !== 'NIL' && a !== '-' && a !== '0';
+      return nOk || aOk;
+    }
+
     function renderBankLoanInputs() {
       const box = document.getElementById('bankLoansContainer');
       if (!box) return;
@@ -1480,9 +1607,49 @@
       });
     }
 
+    function renderFinLoanInputs() {
+      const box = document.getElementById('finLoansContainer');
+      if (!box) return;
+      box.innerHTML = finLoans.map((ln, idx) => `
+        <div class="flex gap-1 items-center">
+          <input type="text" data-fl-idx="${idx}" data-fl-f="name" value="${ln.name}" placeholder="Financial Inst. Name & Address" class="fl-in w-3/5 px-2 py-1 border rounded" />
+          <input type="text" data-fl-idx="${idx}" data-fl-f="amount" value="${ln.amount}" placeholder="Amount" class="fl-in w-2/5 px-2 py-1 border rounded" />
+          ${finLoans.length > 1 ? `<button data-rm-fl="${idx}" class="rm-fl-btn px-1.5 py-0.5 text-rose-600 hover:bg-rose-50 rounded font-bold">×</button>` : ''}
+        </div>
+      `).join('');
+      box.querySelectorAll('.fl-in').forEach(inp => {
+        inp.addEventListener('input', e => {
+          finLoans[+e.target.dataset.flIdx][e.target.dataset.flF] = e.target.value;
+          renderAssets();
+        });
+      });
+      box.querySelectorAll('.rm-fl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          finLoans.splice(+btn.dataset.rmFl, 1);
+          renderFinLoanInputs();
+          renderAssets();
+        });
+      });
+    }
+
     document.getElementById('btnAddBankLoan').addEventListener('click', () => {
-      bankLoans.push({ bank: '', amount: '' });
+      // If first row is just default NIL/NIL, clear it instead of keeping a stray NIL row
+      if (bankLoans.length === 1 && !isMeaningfulLoan(bankLoans[0].bank, bankLoans[0].amount)) {
+        bankLoans = [{ bank: '', amount: '' }, { bank: '', amount: '' }];
+      } else {
+        bankLoans.push({ bank: '', amount: '' });
+      }
       renderBankLoanInputs();
+      renderAssets();
+    });
+
+    document.getElementById('btnAddFinLoan').addEventListener('click', () => {
+      if (finLoans.length === 1 && !isMeaningfulLoan(finLoans[0].name, finLoans[0].amount)) {
+        finLoans = [{ name: '', amount: '' }, { name: '', amount: '' }];
+      } else {
+        finLoans.push({ name: '', amount: '' });
+      }
+      renderFinLoanInputs();
       renderAssets();
     });
 
@@ -1493,10 +1660,22 @@
       const d3 = val('aDep3') || 'NIL';
       const gDues = val('lGovtDues') || 'NIL';
 
-      const bankLoanRowsHtml = bankLoans.map((ln, idx) => `
+      const activeBankLoans = bankLoans.filter(ln => isMeaningfulLoan(ln.bank, ln.amount));
+      const finalBankLoans = activeBankLoans.length ? activeBankLoans : [{ bank: 'NIL', amount: 'NIL' }];
+      const bankLoanRowsHtml = finalBankLoans.map((ln, idx) => `
         <tr>
-          ${idx === 0 ? `<td rowspan="${bankLoans.length}">(a)</td><td rowspan="${bankLoans.length}" class="desc-cell">(i) Loans from Banks</td>` : ''}
+          ${idx === 0 ? `<td rowspan="${finalBankLoans.length}">(a)</td><td rowspan="${finalBankLoans.length}" class="desc-cell">(i) Loans from Banks</td>` : ''}
           <td>${ln.bank || 'NIL'}</td>
+          <td>${ln.amount || 'NIL'}</td>
+        </tr>
+      `).join('');
+
+      const activeFinLoans = finLoans.filter(ln => isMeaningfulLoan(ln.name, ln.amount));
+      const finalFinLoans = activeFinLoans.length ? activeFinLoans : [{ name: 'NIL', amount: 'NIL' }];
+      const finLoanRowsHtml = finalFinLoans.map((ln, idx) => `
+        <tr>
+          ${idx === 0 ? `<td rowspan="${finalFinLoans.length}"></td><td rowspan="${finalFinLoans.length}" class="desc-cell">(ii) Loans from financial institutions</td>` : ''}
+          <td>${ln.name || 'NIL'}</td>
           <td>${ln.amount || 'NIL'}</td>
         </tr>
       `).join('');
@@ -1638,7 +1817,7 @@
             </thead>
             <tbody>
               ${bankLoanRowsHtml}
-              <tr><td></td><td class="desc-cell">(ii) Loans from financial institutions</td><td>${val('lFinName') || 'NIL'}</td><td>${val('lFinAmt') || 'NIL'}</td></tr>
+              ${finLoanRowsHtml}
               <tr><td></td><td class="desc-cell">(iii) Government Dues: (a) dues to departments dealing with government accommodation</td><td>NIL</td><td>${gDues}</td></tr>
               <tr><td></td><td class="desc-cell">(b) dues to departments dealing with supply of water</td><td>NIL</td><td>${gDues}</td></tr>
               <tr><td></td><td class="desc-cell">(c) dues to departments dealing with supply of electricity</td><td>NIL</td><td>${gDues}</td></tr>
@@ -1694,7 +1873,7 @@
     function collectState() {
       const inputs = {};
       document.querySelectorAll('input[id], select[id]').forEach(el => { if (el.type !== 'file') inputs[el.id] = el.value; });
-      return { inputs, tdsRows, slipMonths, slipMode, bankLoans };
+      return { inputs, tdsRows, slipMonths, slipMode, bankLoans, finLoans };
     }
     function applyState(state) {
       if (!state) return;
@@ -1706,6 +1885,7 @@
       if (Array.isArray(state.slipMonths)) slipMonths = state.slipMonths;
       if (state.slipMode) slipMode = state.slipMode;
       if (Array.isArray(state.bankLoans) && state.bankLoans.length) bankLoans = state.bankLoans;
+      if (Array.isArray(state.finLoans) && state.finLoans.length) finLoans = state.finLoans;
     }
     function autoSave() {
       try {
@@ -1744,6 +1924,7 @@
     updateCalc();
     renderTdsEditor();
     renderBankLoanInputs();
+    renderFinLoanInputs();
     switchTab('calc');
   </script>
 </body>
