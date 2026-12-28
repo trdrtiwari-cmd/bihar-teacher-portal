@@ -639,11 +639,19 @@
     }
 
     function parseMonthlyPaySlipPages(pages, filename = '') {
+      const fullDoc = pages.map(x => x.text).join(' ');
+      // If this PDF is an Annual HRMS Statement (has Bill Type / Earning Details / Summary / Other Payment Detail and NOT "Pay-Slip For"), skip monthly parser!
+      const isAnnualHrms = (/Bill\s*Type\s*:/i.test(fullDoc) || /Earning\s*Details/i.test(fullDoc) || /Other\s*Payment\s*Detail/i.test(fullDoc) || /Regular\s*Monthly\s*Salary/i.test(fullDoc))
+        && !/Pay-?Slip\s+For/i.test(fullDoc);
+      if (isAnnualHrms) return [];
+
       const results = [];
       for (const pg of pages) {
-        // Skip annual summary pages that have 6+ months on one page
-        const monHits = (pg.text.match(/20\d{2}-?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/gi) || []).length;
-        if (monHits >= 6) continue;
+        // Skip any page that has 4+ distinct month names (annual table header, even when wrapped across lines)
+        const distinctMons = new Set((pg.text.match(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/gi) || []).map(m => m.toLowerCase()));
+        if (distinctMons.size >= 4) continue;
+        // Require explicit monthly pay-slip indicator on the page
+        if (!/Pay-?Slip|Salary\s*Slip|Paid\s*Days|\bLWP\b|Basic\s*Rate/i.test(pg.text)) continue;
         const parsed = parseSinglePaySlipPage(pg, pages.length === 1 ? filename : '');
         if (parsed) results.push(parsed);
       }
@@ -674,7 +682,7 @@
         name: findMeta(new RegExp(`(?:Employee\\s*Name|Salary\\s*statement)\\s*[:\\-]?\\s*([A-Za-z][A-Za-z.\\s]{2,50}?)${stopRe}`, 'i')),
         desig: findMeta(new RegExp(`Designation\\s*[:\\-]?\\s*([^\\n]{2,60}?)${stopRe}`, 'i')),
         pran: findMeta(/(?:GPF\s*\/\s*PRAN|PRAN|GPF)\s*(?:No\.?)?\s*[:\-]?\s*([A-Z0-9]{6,20})/i),
-        pan: findMeta(/PAN\s*(?:No\.?)?\s*[:\-]?\s*([A-Z]{5}\d{4}[A-Z])/i),
+        pan: findMeta(/PAN\s*(?:No\.?)?\s*[:\-]?\s*([A-Z]{5}\d{4}[A-Z])/i) || findMeta(/PAN\s*(?:No\.?)?\s*[:\-]?\s*([A-Z0-9]{8,12})/i),
         office: officeRaw,
         department: findMeta(new RegExp(`(?:Current\\s*)?Department\\s*[:\\-]?\\s*([^\\n]{2,60}?)${stopRe}`, 'i')),
         treasury: distMatch ? distMatch[1].trim().toUpperCase() : ''
