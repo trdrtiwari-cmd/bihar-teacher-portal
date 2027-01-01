@@ -64,9 +64,6 @@
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button id="btnSample" class="px-3.5 py-2 text-sm font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition">
-          Load Sample
-        </button>
         <button id="btnSaveProject" class="px-3.5 py-2 text-sm font-medium bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 rounded-lg transition" title="Save all employees, edits & slabs to a portable file">
           Save Project
         </button>
@@ -148,15 +145,15 @@
         </div>
         <div class="md:col-span-2">
           <label class="text-slate-500 block text-xs mb-1">विद्यालय का नाम (School Name)</label>
-          <input id="empSchool" type="text" placeholder="e.g. K.S +2 HIGH SCHOOL, RAMAULI" class="emp-field w-full px-2.5 py-1.5 text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-indigo-500 outline-none" />
+          <input id="empSchool" type="text" placeholder="e.g. School Name" class="emp-field w-full px-2.5 py-1.5 text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-indigo-500 outline-none" />
         </div>
         <div>
           <label class="text-slate-500 block text-xs mb-1">यू-डायस (U-DISE Code)</label>
-          <input id="empUdise" type="text" placeholder="e.g. 10051400809" class="emp-field w-full px-2.5 py-1.5 text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-indigo-500 outline-none" />
+          <input id="empUdise" type="text" placeholder="e.g. 11-digit U-DISE Code" class="emp-field w-full px-2.5 py-1.5 text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-indigo-500 outline-none" />
         </div>
         <div>
           <label class="text-slate-500 block text-xs mb-1">प्रखंड (Block)</label>
-          <input id="empBlock" type="text" placeholder="e.g. LAKHNAUR" class="emp-field w-full px-2.5 py-1.5 text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-indigo-500 outline-none" />
+          <input id="empBlock" type="text" placeholder="e.g. Block Name" class="emp-field w-full px-2.5 py-1.5 text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-indigo-500 outline-none" />
         </div>
         <div>
           <label class="text-slate-500 block text-xs mb-1">वर्ग / विषय (Class / Subject)</label>
@@ -164,11 +161,11 @@
         </div>
         <div>
           <label class="text-slate-500 block text-xs mb-1">प्रथम योगदान तिथि (1st Joining)</label>
-          <input id="empFirstDoj" type="text" placeholder="e.g. 21-Feb-24" class="emp-field w-full px-2.5 py-1.5 text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-indigo-500 outline-none" />
+          <input id="empFirstDoj" type="text" placeholder="e.g. DD-MMM-YY" class="emp-field w-full px-2.5 py-1.5 text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-indigo-500 outline-none" />
         </div>
         <div>
           <label class="text-slate-500 block text-xs mb-1">वर्तमान विद्यालय में योगदान तिथि</label>
-          <input id="empCurDoj" type="text" placeholder="e.g. 21-Feb-24" class="emp-field w-full px-2.5 py-1.5 text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-indigo-500 outline-none" />
+          <input id="empCurDoj" type="text" placeholder="e.g. DD-MMM-YY" class="emp-field w-full px-2.5 py-1.5 text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-indigo-500 outline-none" />
         </div>
         <div class="md:col-span-2">
           <label class="text-slate-500 block text-xs mb-1">Current Office</label>
@@ -376,17 +373,40 @@
       }
     };
 
-    const STORAGE_KEY = 'bihar_hrms_prapatra1_autosave_v1';
-    const DEFAULTS_KEY = 'bihar_hrms_prapatra1_defaults_v1';
+    const ACTIVE_USER = (() => {
+      try {
+        const qp = new URLSearchParams(window.location.search).get('user');
+        if (qp) return qp.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '') || 'guest';
+        return (localStorage.getItem('bihar_portal_active_user_v1') || 'guest').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '') || 'guest';
+      } catch (e) { return 'guest'; }
+    })();
+    const STORAGE_KEY = `bihar_hrms_prapatra1_autosave_${ACTIVE_USER}`;
+    const DEFAULTS_KEY = `bihar_hrms_prapatra1_defaults_${ACTIVE_USER}`;
     let savedDefaults = { school: '', udise: '', block: '', office: '', department: '' };
 
-    try {
-      const rawDef = localStorage.getItem(DEFAULTS_KEY);
-      if (rawDef) savedDefaults = { ...savedDefaults, ...JSON.parse(rawDef) };
-    } catch (e) {}
+    function reloadSavedDefaults() {
+      try {
+        const rawDef = localStorage.getItem(DEFAULTS_KEY);
+        if (rawDef) savedDefaults = { ...savedDefaults, ...JSON.parse(rawDef) };
+      } catch (e) {}
+    }
+    reloadSavedDefaults();
 
-    // ---- IndexedDB PDF Vault ----
-    const DB_NAME = 'BiharHRMS_PDF_Vault';
+    window.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.type === 'COMMON_DATA_UPDATED') {
+        reloadSavedDefaults();
+        const emp = getActiveEmp();
+        if (emp) {
+          ['school', 'udise', 'block', 'office', 'department'].forEach(k => {
+            if (!emp.info[k] && savedDefaults[k]) emp.info[k] = savedDefaults[k];
+          });
+          renderAll();
+        }
+      }
+    });
+
+    // ---- IndexedDB PDF Vault (Account-Scoped) ----
+    const DB_NAME = `BiharHRMS_PDF_Vault_${ACTIVE_USER}`;
     const STORE_NAME = 'pdfs';
     function openVaultDB() {
       return new Promise((resolve, reject) => {
@@ -1912,46 +1932,11 @@
       if (emp) exportWorkbook([emp], emp.info.id || emp.info.name || 'Employee');
     });
 
-    // Sample Data (2 employees to demonstrate multi-employee switching & export)
-    document.getElementById('btnSample').addEventListener('click', () => {
-      employees = {};
-      activeEmpKey = null;
-      activePaymentType = 'PayBill';
-      selectedMonths.clear();
-
-      const emp1 = ensureEmployee('ID_40215699', {
-        name: 'MANISH KUMAR SONI', id: '40215699', pran: '110159858086', pan: 'ESAPS0087R',
-        designation: 'SCHOOL TEACHER(9-10)', school: 'K.S +2 HIGH SCHOOL, RAMAULI',
-        udise: '10051400809', block: 'LAKHNAUR', subject: 'SCIENCE (9-10)',
-        firstDoj: '21-Feb-24', curDoj: '21-Feb-24', office: 'DEO MADHUBANI', department: 'EDU'
-      });
-      emp1.files.push('Sample_Manish_2024-25.pdf');
-
-      [
-        ['2024-03', 31000, 50, 5, 31000, 50, 4],
-        ['2024-04', 31000, 50, 5, 31000, 50, 4],
-        ['2024-05', 31000, 50, 5, 31000, 50, 4],
-        ['2024-06', 31000, 50, 5, 31000, 50, 4],
-        ['2024-07', 31000, 53, 5, 31000, 50, 4],
-        ['2024-08', 31000, 53, 5, 31000, 50, 4]
-      ].forEach(([key, aB, aDaP, aHraP, dB, dDaP, dHraP]) => {
-        const pb = ensureMonthSlot(emp1, 'PayBill', key, key, 'Sample_Manish_2024-25.pdf');
-        const aDa = Math.round(aB * aDaP / 100), aHra = Math.round(aB * aHraP / 100), aNps = Math.round((aB + aDa) * 0.10);
-        const dDa = Math.round(dB * dDaP / 100), dHra = Math.round(dB * dHraP / 100), dNps = Math.round((dB + dDa) * 0.10);
-        pb.admissible = { basic: aB, daPct: aDaP, da: aDa, hraPct: aHraP, hra: aHra, medical: 1000, gross: aB+aDa+aHra+1000, gis: 30, nps: aNps, otherDed: 0, totalDed: 30+aNps, net: aB+aDa+aHra+1000-30-aNps };
-        pb.drawn = { basic: dB, daPct: dDaP, da: dDa, hraPct: dHraP, hra: dHra, medical: 1000, gross: dB+dDa+dHra+1000, gis: 30, nps: dNps, otherDed: 0, totalDed: 30+dNps, net: dB+dDa+dHra+1000-30-dNps };
-        pb.admissibleEdited = true;
-      });
-
-      statusMsg.textContent = 'Loaded sample data.';
-      renderAll();
-    });
-
     // Save Project (.json) for transferring edited work across devices
     document.getElementById('btnSaveProject').addEventListener('click', () => {
       const empKeys = Object.keys(employees);
       if (!empKeys.length) {
-        alert('No data to save yet. Please upload at least one PDF or load sample data first.');
+        alert('No data to save yet. Please upload at least one PDF first.');
         return;
       }
       const serializedEmployees = {};
