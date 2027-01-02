@@ -494,84 +494,137 @@
       </div>
     </div>
 
-    <!-- Account Auth Modal (Login, Sign Up, OTP Login, Password Reset) -->
+    <!-- Account Auth Modal (Cloud Cross-Device Auth + Email OTP + Password Reset) -->
     <div id="authModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
         <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
           <div>
-            <h3 class="font-bold text-base">Account Access</h3>
-            <p class="text-[11px] text-slate-300">Login, Sign Up, OTP Login &amp; Password Reset</p>
+            <h3 class="font-bold text-base">Account Access (Cross-Device Cloud)</h3>
+            <p class="text-[11px] text-slate-300">User ID / Email Login • Email OTP • Password Reset</p>
           </div>
-          <button id="btnCloseAuth" class="px-2.5 py-1 text-xs font-semibold bg-slate-700 hover:bg-slate-600 rounded-lg">Close</button>
+          <button type="button" id="btnCloseAuth" class="px-2.5 py-1 text-xs font-semibold bg-slate-700 hover:bg-slate-600 rounded-lg">Close</button>
         </div>
 
+        <!-- Cloud Backend Server Connection Bar (Render / Oracle Cloud) -->
+        <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-xs space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span id="cloudStatusBadge" class="font-semibold text-amber-700">🟡 Local Mode (Same Device Only)</span>
+            <button type="button" id="btnToggleServerCfg" class="text-indigo-600 hover:underline font-semibold">Configure Cloud Server</button>
+          </div>
+          <div id="serverCfgBox" class="hidden pt-1 space-y-1.5">
+            <label class="block text-[11px] text-slate-600">Backend HTTPS API URL (e.g. <code class="bg-slate-200 px-1 rounded">https://btp-portal-api.onrender.com</code>)</label>
+            <div class="flex gap-1.5">
+              <input id="apiBaseInput" type="url" placeholder="https://your-app.onrender.com" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs bg-white" />
+              <button type="button" id="btnSaveApiBase" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg">Connect</button>
+            </div>
+            <div id="apiTestMsg" class="hidden text-[11px] font-medium"></div>
+          </div>
+        </div>
+
+        <!-- Logged-In View -->
         <div id="authLoggedInBox" class="hidden p-5 space-y-3 text-sm">
-          <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+          <div class="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-0.5">
             <div class="text-xs text-emerald-700 font-semibold">Signed in as</div>
             <div id="authCurrentName" class="font-bold text-emerald-900 text-base"></div>
             <div id="authCurrentId" class="text-xs text-emerald-800"></div>
           </div>
+          <div id="cloudSyncActionMsg" class="hidden text-xs px-3 py-2 rounded-lg font-medium"></div>
+          <div id="cloudSyncBtns" class="hidden grid grid-cols-2 gap-2 text-xs">
+            <button type="button" id="btnPushCloud" class="py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg">☁ Save to Cloud</button>
+            <button type="button" id="btnPullCloud" class="py-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-lg">☁ Load from Cloud</button>
+          </div>
           <div class="flex gap-2">
-            <button id="btnAuthLogout" class="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-lg text-xs">Logout</button>
-            <button id="btnAuthClose2" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg text-xs">Continue</button>
+            <button type="button" id="btnAuthLogout" class="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-lg text-xs">Logout</button>
+            <button type="button" id="btnAuthClose2" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg text-xs">Continue</button>
           </div>
         </div>
 
+        <!-- Auth Forms View -->
         <div id="authFormsBox" class="p-5 space-y-4">
           <div class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-lg text-[11px] font-semibold">
             <button type="button" data-auth-tab="login" class="auth-tab-btn py-1.5 rounded-md bg-indigo-600 text-white">Login</button>
-            <button type="button" data-auth-tab="otp" class="auth-tab-btn py-1.5 rounded-md text-slate-600 hover:text-slate-900">OTP Login</button>
+            <button type="button" data-auth-tab="otp" class="auth-tab-btn py-1.5 rounded-md text-slate-600 hover:text-slate-900">Email OTP</button>
             <button type="button" data-auth-tab="signup" class="auth-tab-btn py-1.5 rounded-md text-slate-600 hover:text-slate-900">Sign Up</button>
             <button type="button" data-auth-tab="reset" class="auth-tab-btn py-1.5 rounded-md text-slate-600 hover:text-slate-900">Reset</button>
           </div>
 
           <div id="authMsg" class="hidden text-xs px-3 py-2 rounded-lg font-medium"></div>
 
-          <!-- 1. Password Login -->
+          <!-- 1. Password Login (User ID or Email) -->
           <div id="authPane-login" class="auth-pane space-y-3 text-xs">
-            <div><label class="block text-slate-600 font-semibold mb-1">User ID / Email / Mobile</label><input id="loginId" type="text" placeholder="Enter User ID, Email or Mobile" class="w-full px-3 py-2 border rounded-lg" /></div>
-            <div><label class="block text-slate-600 font-semibold mb-1">Password</label><input id="loginPass" type="password" placeholder="Enter Password" class="w-full px-3 py-2 border rounded-lg" /></div>
+            <div>
+              <label class="block text-slate-600 font-semibold mb-1">User ID or Email</label>
+              <input id="loginId" type="text" autocomplete="username" placeholder="Enter User ID or Email" class="w-full px-3 py-2 border rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-semibold mb-1">Password</label>
+              <input id="loginPass" type="password" autocomplete="current-password" placeholder="Enter Password" class="w-full px-3 py-2 border rounded-lg" />
+            </div>
             <button type="button" id="btnDoLogin" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg">Login</button>
             <div class="flex justify-between text-[11px] pt-1">
               <button type="button" onclick="switchAuthTab('reset')" class="text-indigo-600 hover:underline font-semibold">Forgot Password?</button>
-              <button type="button" onclick="switchAuthTab('otp')" class="text-emerald-600 hover:underline font-semibold">Login with OTP instead</button>
+              <button type="button" onclick="switchAuthTab('otp')" class="text-emerald-600 hover:underline font-semibold">Login with Email OTP</button>
             </div>
           </div>
 
-          <!-- 2. OTP Login -->
+          <!-- 2. Email OTP Login -->
           <div id="authPane-otp" class="auth-pane hidden space-y-3 text-xs">
-            <div><label class="block text-slate-600 font-semibold mb-1">Registered User ID / Mobile / Email</label><input id="otpLoginId" type="text" placeholder="Enter User ID, Mobile or Email" class="w-full px-3 py-2 border rounded-lg" /></div>
-            <button type="button" id="btnSendLoginOtp" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg">Send 6-Digit OTP</button>
+            <div>
+              <label class="block text-slate-600 font-semibold mb-1">Registered Email or User ID</label>
+              <input id="otpLoginId" type="text" placeholder="Enter registered Email or User ID" class="w-full px-3 py-2 border rounded-lg" />
+            </div>
+            <button type="button" id="btnSendLoginOtp" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg">Send 6-Digit Email OTP</button>
             <div id="otpVerifyBox" class="hidden space-y-2 pt-2 border-t">
-              <div><label class="block text-slate-600 font-semibold mb-1">Enter 6-Digit OTP</label><input id="otpLoginCode" type="text" maxlength="6" placeholder="e.g. 123456" class="w-full px-3 py-2 border rounded-lg tracking-widest font-bold text-center" /></div>
-              <button type="button" id="btnVerifyLoginOtp" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg">Verify OTP &amp; Login</button>
+              <div>
+                <label class="block text-slate-600 font-semibold mb-1">Enter 6-Digit Email OTP</label>
+                <input id="otpLoginCode" type="text" maxlength="6" placeholder="e.g. 123456" class="w-full px-3 py-2 border rounded-lg tracking-widest font-bold text-center" />
+              </div>
+              <button type="button" id="btnVerifyLoginOtp" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg">Verify Email OTP &amp; Login</button>
             </div>
           </div>
 
-          <!-- 3. Sign Up -->
+          <!-- 3. Sign Up (Email required) -->
           <div id="authPane-signup" class="auth-pane hidden space-y-2.5 text-xs">
-            <div><label class="block text-slate-600 font-semibold mb-1">Full Name</label><input id="regName" type="text" placeholder="e.g. Manish Kumar Soni" class="w-full px-3 py-2 border rounded-lg" /></div>
-            <div><label class="block text-slate-600 font-semibold mb-1">User ID (Username)</label><input id="regUserId" type="text" placeholder="e.g. manish123" class="w-full px-3 py-2 border rounded-lg" /></div>
-            <div class="grid grid-cols-2 gap-2">
-              <div><label class="block text-slate-600 font-semibold mb-1">Mobile No.</label><input id="regMobile" type="text" placeholder="10-digit mobile" class="w-full px-3 py-2 border rounded-lg" /></div>
-              <div><label class="block text-slate-600 font-semibold mb-1">Email (Optional)</label><input id="regEmail" type="email" placeholder="name@email.com" class="w-full px-3 py-2 border rounded-lg" /></div>
+            <div>
+              <label class="block text-slate-600 font-semibold mb-1">Full Name</label>
+              <input id="regName" type="text" placeholder="e.g. Manish Kumar Soni" class="w-full px-3 py-2 border rounded-lg" />
             </div>
-            <div><label class="block text-slate-600 font-semibold mb-1">Password</label><input id="regPass" type="password" placeholder="Create password (min 4 chars)" class="w-full px-3 py-2 border rounded-lg" /></div>
+            <div>
+              <label class="block text-slate-600 font-semibold mb-1">User ID (Username)</label>
+              <input id="regUserId" type="text" autocomplete="username" placeholder="e.g. manish123" class="w-full px-3 py-2 border rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-semibold mb-1">Email Address (for Login &amp; OTP)</label>
+              <input id="regEmail" type="email" autocomplete="email" placeholder="yourname@gmail.com" class="w-full px-3 py-2 border rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-semibold mb-1">Password</label>
+              <input id="regPass" type="password" autocomplete="new-password" placeholder="Create password (min 4 chars)" class="w-full px-3 py-2 border rounded-lg" />
+            </div>
             <button type="button" id="btnDoSignup" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg">Create Account</button>
           </div>
 
-          <!-- 4. Password Reset -->
+          <!-- 4. Password Reset via Email OTP -->
           <div id="authPane-reset" class="auth-pane hidden space-y-3 text-xs">
-            <div><label class="block text-slate-600 font-semibold mb-1">Registered User ID / Mobile / Email</label><input id="resetId" type="text" placeholder="Enter User ID, Mobile or Email" class="w-full px-3 py-2 border rounded-lg" /></div>
-            <button type="button" id="btnSendResetOtp" class="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg">Send Reset OTP</button>
+            <div>
+              <label class="block text-slate-600 font-semibold mb-1">Registered Email or User ID</label>
+              <input id="resetId" type="text" placeholder="Enter registered Email or User ID" class="w-full px-3 py-2 border rounded-lg" />
+            </div>
+            <button type="button" id="btnSendResetOtp" class="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg">Send Reset OTP to Email</button>
             <div id="resetVerifyBox" class="hidden space-y-2 pt-2 border-t">
-              <div><label class="block text-slate-600 font-semibold mb-1">Enter 6-Digit Reset OTP</label><input id="resetOtpCode" type="text" maxlength="6" placeholder="Enter OTP" class="w-full px-3 py-2 border rounded-lg tracking-widest font-bold text-center" /></div>
-              <div><label class="block text-slate-600 font-semibold mb-1">New Password</label><input id="resetNewPass" type="password" placeholder="Enter new password" class="w-full px-3 py-2 border rounded-lg" /></div>
+              <div>
+                <label class="block text-slate-600 font-semibold mb-1">Enter 6-Digit Email OTP</label>
+                <input id="resetOtpCode" type="text" maxlength="6" placeholder="Enter OTP" class="w-full px-3 py-2 border rounded-lg tracking-widest font-bold text-center" />
+              </div>
+              <div>
+                <label class="block text-slate-600 font-semibold mb-1">New Password</label>
+                <input id="resetNewPass" type="password" autocomplete="new-password" placeholder="Enter new password (min 4 chars)" class="w-full px-3 py-2 border rounded-lg" />
+              </div>
               <button type="button" id="btnDoReset" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg">Update Password</button>
             </div>
           </div>
 
-          <p class="text-[10px] text-slate-400 text-center">Accounts are saved locally in this browser. Use "Backup" in the top bar to transfer data to another computer.</p>
+          <p id="authModeHint" class="text-[10px] text-slate-400 text-center">Connect your Render / Cloud API URL above for cross-device login &amp; real Email OTP.</p>
         </div>
       </div>
     </div>
@@ -1217,7 +1270,11 @@
       });
     }
 
-    document.getElementById('btnSaveEntry').addEventListener('click', () => saveCurrentEntryToList(false));
+    document.getElementById('btnSaveEntry').addEventListener('click', () => {
+      if (saveCurrentEntryToList(false) && isCloudMode() && getAuthToken()) {
+        pushDataToCloud(true);
+      }
+    });
     document.getElementById('btnNewEntry').addEventListener('click', () => {
       if (hasLoadedSalaryData() && confirm('Save current employee to "Saved Entries" before starting a New Entry?')) {
         saveCurrentEntryToList(true);
@@ -2477,35 +2534,70 @@
     });
 
     // =============================================================
-    // ACCOUNT SYSTEM: LOGIN, SIGN UP, OTP LOGIN & PASSWORD RESET
+    // ACCOUNT SYSTEM: CLOUD CROSS-DEVICE AUTH + EMAIL OTP (RENDER + NEON / ORACLE)
     // =============================================================
-    const AUTH_ACCOUNTS_KEY = 'btp_accounts_v1';
-    const AUTH_SESSION_KEY = 'btp_current_user_v1';
-    let pendingLoginOtp = null;
-    let pendingResetOtp = null;
+    // Paste your Render HTTPS API URL below once deployed (e.g., "https://btp-portal-api.onrender.com")
+    const DEFAULT_API_BASE = "https://btp-portal-api-xkp7.onrender.com";
 
+    const API_BASE_STORAGE_KEY = 'btp_oracle_api_base_v1';
+    const AUTH_ACCOUNTS_KEY = 'btp_accounts_v2';
+    const AUTH_SESSION_KEY = 'btp_current_user_v2';
+    const AUTH_TOKEN_KEY = 'btp_auth_token_v2';
+    let pendingLocalLoginOtp = null;
+    let pendingLocalResetOtp = null;
+
+    function getApiBase() {
+      const saved = (localStorage.getItem(API_BASE_STORAGE_KEY) || '').trim();
+      const base = saved || DEFAULT_API_BASE;
+      return base.replace(/\/+$/, '');
+    }
+    function isCloudMode() { return !!getApiBase(); }
+    function getAuthToken() { return (localStorage.getItem(AUTH_TOKEN_KEY) || '').trim(); }
     function normId(s) { return (s || '').trim().toLowerCase(); }
-    function getAccounts() {
+    function isValidEmail(e) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((e || '').trim()); }
+
+    function getLocalAccounts() {
       try { return JSON.parse(localStorage.getItem(AUTH_ACCOUNTS_KEY) || '[]'); } catch (e) { return []; }
     }
-    function saveAccounts(list) {
+    function saveLocalAccounts(list) {
       try { localStorage.setItem(AUTH_ACCOUNTS_KEY, JSON.stringify(list)); } catch (e) {}
     }
-    function findAccount(identifier) {
+    function findLocalAccount(identifier) {
       const q = normId(identifier);
       if (!q) return null;
-      return getAccounts().find(a =>
-        normId(a.userId) === q ||
-        (a.email && normId(a.email) === q) ||
-        (a.mobile && normId(a.mobile) === q)
+      return getLocalAccounts().find(a =>
+        normId(a.userId) === q || (a.email && normId(a.email) === q)
       ) || null;
     }
+
+    async function apiCall(path, options = {}) {
+      const base = getApiBase();
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      const token = getAuthToken();
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(base + path, { ...options, headers });
+      let data = {};
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok) {
+        throw new Error(data.detail || data.message || `Server error (${res.status})`);
+      }
+      return data;
+    }
+
     function showAuthMsg(text, isError = false) {
       const el = document.getElementById('authMsg');
       el.textContent = text;
       el.className = `text-xs px-3 py-2 rounded-lg font-medium ${isError ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}`;
       el.classList.remove('hidden');
     }
+
+    function showCloudSyncMsg(text, isError = false) {
+      const el = document.getElementById('cloudSyncActionMsg');
+      el.textContent = text;
+      el.className = `text-xs px-3 py-2 rounded-lg font-medium ${isError ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}`;
+      el.classList.remove('hidden');
+    }
+
     function switchAuthTab(tab) {
       document.querySelectorAll('.auth-pane').forEach(p => p.classList.add('hidden'));
       document.getElementById('authPane-' + tab).classList.remove('hidden');
@@ -2517,13 +2609,33 @@
     }
     document.querySelectorAll('.auth-tab-btn').forEach(b => b.addEventListener('click', () => switchAuthTab(b.dataset.authTab)));
 
+    function refreshCloudBadge() {
+      const badge = document.getElementById('cloudStatusBadge');
+      const hint = document.getElementById('authModeHint');
+      const syncBtns = document.getElementById('cloudSyncBtns');
+      const base = getApiBase();
+      document.getElementById('apiBaseInput').value = base;
+      if (base) {
+        badge.className = 'font-semibold text-emerald-700';
+        badge.textContent = '🟢 Cloud Server Connected';
+        hint.textContent = `Connected to ${base} — accounts & Email OTP work across all devices.`;
+        syncBtns.classList.remove('hidden');
+      } else {
+        badge.className = 'font-semibold text-amber-700';
+        badge.textContent = '🟡 Local Mode (Same Device Only)';
+        hint.textContent = 'Click "Configure Cloud Server" above to enable cross-device login & real Email OTP.';
+        syncBtns.classList.add('hidden');
+      }
+    }
+
     function refreshAuthUI() {
+      refreshCloudBadge();
       let user = null;
       try { user = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null'); } catch (e) {}
       if (user) {
         document.getElementById('authUserLabel').textContent = user.name || user.userId;
         document.getElementById('authCurrentName').textContent = user.name || user.userId;
-        document.getElementById('authCurrentId').textContent = `User ID: ${user.userId}` + (user.mobile ? ` • Mobile: ${user.mobile}` : '');
+        document.getElementById('authCurrentId').textContent = `User ID: ${user.userId}` + (user.email ? ` • Email: ${user.email}` : '');
         document.getElementById('authLoggedInBox').classList.remove('hidden');
         document.getElementById('authFormsBox').classList.add('hidden');
       } else {
@@ -2532,112 +2644,328 @@
         document.getElementById('authFormsBox').classList.remove('hidden');
       }
     }
-    function setLoggedInUser(acc) {
+
+    function setLoggedInUser(user, token = '') {
       try {
-        localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ userId: acc.userId, name: acc.name, mobile: acc.mobile, email: acc.email }));
+        localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ userId: user.userId, name: user.name, email: user.email || '' }));
+        if (token) localStorage.setItem(AUTH_TOKEN_KEY, token);
       } catch (e) {}
       refreshAuthUI();
     }
 
+    async function pullDataFromCloud(silent = false) {
+      if (!isCloudMode() || !getAuthToken()) return;
+      try {
+        const res = await apiCall('/api/data', { method: 'GET' });
+        if (res.hasData && res.state) {
+          applyState(res.state);
+          if (res.savedEntries && typeof res.savedEntries === 'object') {
+            setSavedEntries(res.savedEntries);
+          }
+          renderBankLoanInputs();
+          renderFinLoanInputs();
+          setSlipMode(slipMode || 'single');
+          updateCalc(); renderTdsEditor(); renderTax(); renderAssets();
+          if (!silent) showCloudSyncMsg('Loaded your latest saved data from the cloud!');
+        } else if (!silent) {
+          showCloudSyncMsg('No cloud backup saved for this account yet. Click "Save to Cloud" first.', true);
+        }
+      } catch (err) {
+        if (!silent) showCloudSyncMsg(err.message, true);
+      }
+    }
+
+    async function pushDataToCloud(silent = false) {
+      if (!isCloudMode() || !getAuthToken()) return;
+      try {
+        await apiCall('/api/data', {
+          method: 'POST',
+          body: JSON.stringify({ state: collectState(), savedEntries: getSavedEntries() })
+        });
+        if (!silent) showCloudSyncMsg('Saved all current data & saved entries to the cloud!');
+      } catch (err) {
+        if (!silent) showCloudSyncMsg(err.message, true);
+      }
+    }
+
+    // Configure & Test Cloud Server URL (Render / Oracle)
+    document.getElementById('btnToggleServerCfg').addEventListener('click', () => {
+      document.getElementById('serverCfgBox').classList.toggle('hidden');
+    });
+    document.getElementById('btnSaveApiBase').addEventListener('click', async () => {
+      const raw = document.getElementById('apiBaseInput').value.trim().replace(/\/+$/, '');
+      const msgEl = document.getElementById('apiTestMsg');
+      msgEl.classList.remove('hidden');
+      if (!raw) {
+        localStorage.removeItem(API_BASE_STORAGE_KEY);
+        msgEl.className = 'text-[11px] font-medium text-amber-700';
+        msgEl.textContent = 'Switched back to Local Mode.';
+        refreshAuthUI();
+        return;
+      }
+      if (!/^https?:\/\//i.test(raw)) {
+        msgEl.className = 'text-[11px] font-medium text-rose-600';
+        msgEl.textContent = 'URL must start with https:// (required by GitHub Pages).';
+        return;
+      }
+      msgEl.className = 'text-[11px] font-medium text-slate-600';
+      msgEl.textContent = 'Connecting (Render Free may take 30–60s to wake up after idle)...';
+      try {
+        const res = await fetch(raw + '/api/health');
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error('Health check failed');
+        localStorage.setItem(API_BASE_STORAGE_KEY, raw);
+        msgEl.className = 'text-[11px] font-medium text-emerald-700';
+        const emailOk = Boolean(data.emailConfigured ?? data.smtpConfigured);
+        const dbTxt = data.database ? `DB: ${data.database}` : 'DB ready';
+        const mailTxt = emailOk ? `Email OTP: ${data.emailProvider || 'ready'}` : 'Email OTP not configured yet (set BREVO_API_KEY & SENDER_EMAIL)';
+        msgEl.textContent = `✓ Connected! (${dbTxt} • ${mailTxt})`;
+        refreshAuthUI();
+      } catch (err) {
+        msgEl.className = 'text-[11px] font-medium text-rose-600';
+        msgEl.textContent = 'Could not reach server. Check the HTTPS URL and confirm the Render service is Live (no trailing slash).';
+      }
+    });
+
+    document.getElementById('btnPushCloud').addEventListener('click', () => pushDataToCloud(false));
+    document.getElementById('btnPullCloud').addEventListener('click', () => pullDataFromCloud(false));
+
     document.getElementById('btnAuthOpen').addEventListener('click', () => {
       refreshAuthUI();
+      document.getElementById('cloudSyncActionMsg').classList.add('hidden');
       document.getElementById('authModal').classList.remove('hidden');
     });
     document.getElementById('btnCloseAuth').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
     document.getElementById('btnAuthClose2').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
-    document.getElementById('btnAuthLogout').addEventListener('click', () => {
+
+    document.getElementById('btnAuthLogout').addEventListener('click', async () => {
+      if (isCloudMode() && getAuthToken()) {
+        try { await apiCall('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+      }
       localStorage.removeItem(AUTH_SESSION_KEY);
+      localStorage.removeItem(AUTH_TOKEN_KEY);
       refreshAuthUI();
       switchAuthTab('login');
       showAuthMsg('You have been logged out.');
     });
 
-    // Sign Up
-    document.getElementById('btnDoSignup').addEventListener('click', () => {
+    // Sign Up (Name + User ID + Email + Password)
+    document.getElementById('btnDoSignup').addEventListener('click', async () => {
       const name = document.getElementById('regName').value.trim();
       const userId = document.getElementById('regUserId').value.trim();
-      const mobile = document.getElementById('regMobile').value.trim();
       const email = document.getElementById('regEmail').value.trim();
-      const pass = document.getElementById('regPass').value.trim();
-      if (!name || !userId || pass.length < 4) {
-        return showAuthMsg('Please enter Full Name, User ID, and a Password (at least 4 characters).', true);
+      const password = document.getElementById('regPass').value;
+      if (!name || !userId) return showAuthMsg('Please enter Full Name and User ID.', true);
+      if (!isValidEmail(email)) return showAuthMsg('Please enter a valid Email address.', true);
+      if (password.length < 4) return showAuthMsg('Password must be at least 4 characters.', true);
+
+      if (isCloudMode()) {
+        try {
+          showAuthMsg('Creating cloud account...');
+          const res = await apiCall('/api/auth/signup', {
+            method: 'POST',
+            body: JSON.stringify({ name, userId, email, password })
+          });
+          setLoggedInUser(res.user, res.token);
+          await pushDataToCloud(true);
+          showCloudSyncMsg('Account created in the cloud! You can now log in from any device.');
+        } catch (err) {
+          showAuthMsg(err.message, true);
+        }
+        return;
       }
-      if (findAccount(userId) || (mobile && findAccount(mobile)) || (email && findAccount(email))) {
-        return showAuthMsg('An account with this User ID, Mobile, or Email already exists. Please Login or Reset Password.', true);
+
+      if (findLocalAccount(userId) || findLocalAccount(email)) {
+        return showAuthMsg('An account with this User ID or Email already exists. Please Login or Reset Password.', true);
       }
-      const list = getAccounts();
-      const acc = { name, userId, mobile, email, password: pass, createdAt: new Date().toISOString() };
+      const list = getLocalAccounts();
+      const acc = { name, userId, email, password, createdAt: new Date().toISOString() };
       list.push(acc);
-      saveAccounts(list);
+      saveLocalAccounts(list);
       setLoggedInUser(acc);
-      showAuthMsg('Account created and logged in!');
+      showCloudSyncMsg('Account created in Local Mode. Configure Cloud Server for cross-device login.');
     });
 
-    // Password Login (case-insensitive & trim-safe User ID / Mobile / Email)
-    document.getElementById('btnDoLogin').addEventListener('click', () => {
-      const id = document.getElementById('loginId').value.trim();
-      const pass = document.getElementById('loginPass').value.trim();
-      if (!id || !pass) return showAuthMsg('Please enter both User ID/Mobile/Email and Password.', true);
-      const acc = findAccount(id);
-      if (!acc) return showAuthMsg('Account not found in this browser. Please Sign Up first (or use Backup/Restore if created on another device).', true);
-      if ((acc.password || '').trim() !== pass) return showAuthMsg('Incorrect password. You can use "Reset" or "OTP Login".', true);
+    // Password Login (User ID or Email + Password)
+    async function doPasswordLogin() {
+      const identifier = document.getElementById('loginId').value.trim();
+      const password = document.getElementById('loginPass').value;
+      if (!identifier || !password) return showAuthMsg('Please enter User ID or Email and Password.', true);
+
+      if (isCloudMode()) {
+        try {
+          showAuthMsg('Signing in (first request after idle may take ~30–60s on Render Free)...');
+          const res = await apiCall('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ identifier, password })
+          });
+          setLoggedInUser(res.user, res.token);
+          await pullDataFromCloud(true);
+          document.getElementById('authModal').classList.add('hidden');
+          const gb = document.getElementById('globalSyncBanner');
+          document.getElementById('globalSyncMsg').textContent = `Welcome back, ${res.user.name}! Cloud account synced.`;
+          gb.classList.remove('hidden');
+        } catch (err) {
+          showAuthMsg(err.message, true);
+        }
+        return;
+      }
+
+      const acc = findLocalAccount(identifier);
+      if (!acc) return showAuthMsg('Account not found on this device. Connect your Cloud Server URL above for cross-device login, or Sign Up.', true);
+      if (acc.password !== password) return showAuthMsg('Incorrect password. Try Email OTP or Reset Password.', true);
       setLoggedInUser(acc);
       document.getElementById('authModal').classList.add('hidden');
+    }
+    document.getElementById('btnDoLogin').addEventListener('click', doPasswordLogin);
+    document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doPasswordLogin(); });
+
+    // Email OTP Login
+    document.getElementById('btnSendLoginOtp').addEventListener('click', async () => {
+      const identifier = document.getElementById('otpLoginId').value.trim();
+      if (!identifier) return showAuthMsg('Please enter your registered Email or User ID.', true);
+
+      if (isCloudMode()) {
+        try {
+          showAuthMsg('Sending 6-digit OTP to your registered email...');
+          const res = await apiCall('/api/auth/send-otp', {
+            method: 'POST',
+            body: JSON.stringify({ identifier, purpose: 'login' })
+          });
+          document.getElementById('otpVerifyBox').classList.remove('hidden');
+          showAuthMsg(res.message || 'OTP sent to your registered email!');
+        } catch (err) {
+          showAuthMsg(err.message, true);
+        }
+        return;
+      }
+
+      const acc = findLocalAccount(identifier);
+      if (!acc) return showAuthMsg('No local account found for that Email or User ID. Please Sign Up or connect Cloud Server.', true);
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      pendingLocalLoginOtp = { userId: acc.userId, code, expires: Date.now() + 5 * 60 * 1000 };
+      document.getElementById('otpVerifyBox').classList.remove('hidden');
+      showAuthMsg(`Local Mode OTP (no server connected): ${code} — Connect your Cloud Server to send real Email OTPs.`);
     });
 
-    // OTP Login
-    document.getElementById('btnSendLoginOtp').addEventListener('click', () => {
-      const id = document.getElementById('otpLoginId').value.trim();
-      const acc = findAccount(id);
-      if (!acc) return showAuthMsg('No account found for that User ID / Mobile / Email. Please Sign Up first.', true);
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      pendingLoginOtp = { userId: acc.userId, code, expires: Date.now() + 5 * 60 * 1000 };
-      document.getElementById('otpVerifyBox').classList.remove('hidden');
-      showAuthMsg(`Your 6-digit Login OTP is: ${code} (valid for 5 minutes).`);
-    });
-    document.getElementById('btnVerifyLoginOtp').addEventListener('click', () => {
-      const entered = document.getElementById('otpLoginCode').value.trim();
-      if (!pendingLoginOtp || Date.now() > pendingLoginOtp.expires) {
-        return showAuthMsg('OTP expired. Please click "Send 6-Digit OTP" again.', true);
+    document.getElementById('btnVerifyLoginOtp').addEventListener('click', async () => {
+      const identifier = document.getElementById('otpLoginId').value.trim();
+      const otp = document.getElementById('otpLoginCode').value.trim();
+      if (!otp) return showAuthMsg('Please enter the 6-digit Email OTP.', true);
+
+      if (isCloudMode()) {
+        try {
+          const res = await apiCall('/api/auth/verify-otp-login', {
+            method: 'POST',
+            body: JSON.stringify({ identifier, otp })
+          });
+          setLoggedInUser(res.user, res.token);
+          await pullDataFromCloud(true);
+          document.getElementById('otpVerifyBox').classList.add('hidden');
+          document.getElementById('otpLoginCode').value = '';
+          document.getElementById('authModal').classList.add('hidden');
+          const gb = document.getElementById('globalSyncBanner');
+          document.getElementById('globalSyncMsg').textContent = `Logged in via Email OTP as ${res.user.name}!`;
+          gb.classList.remove('hidden');
+        } catch (err) {
+          showAuthMsg(err.message, true);
+        }
+        return;
       }
-      if (entered !== pendingLoginOtp.code) return showAuthMsg('Invalid OTP. Please check and try again.', true);
-      const acc = findAccount(pendingLoginOtp.userId);
-      pendingLoginOtp = null;
+
+      if (!pendingLocalLoginOtp || Date.now() > pendingLocalLoginOtp.expires) {
+        return showAuthMsg('OTP expired. Please request a new OTP.', true);
+      }
+      if (otp !== pendingLocalLoginOtp.code) return showAuthMsg('Invalid OTP.', true);
+      const acc = findLocalAccount(pendingLocalLoginOtp.userId);
+      pendingLocalLoginOtp = null;
       if (acc) {
         setLoggedInUser(acc);
+        document.getElementById('otpVerifyBox').classList.add('hidden');
         document.getElementById('authModal').classList.add('hidden');
       }
     });
 
-    // Password Reset via OTP
-    document.getElementById('btnSendResetOtp').addEventListener('click', () => {
-      const id = document.getElementById('resetId').value.trim();
-      const acc = findAccount(id);
-      if (!acc) return showAuthMsg('No account found for that User ID / Mobile / Email.', true);
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      pendingResetOtp = { userId: acc.userId, code, expires: Date.now() + 5 * 60 * 1000 };
-      document.getElementById('resetVerifyBox').classList.remove('hidden');
-      showAuthMsg(`Your Password Reset OTP is: ${code} (valid for 5 minutes).`);
-    });
-    document.getElementById('btnDoReset').addEventListener('click', () => {
-      const entered = document.getElementById('resetOtpCode').value.trim();
-      const newPass = document.getElementById('resetNewPass').value.trim();
-      if (!pendingResetOtp || Date.now() > pendingResetOtp.expires) {
-        return showAuthMsg('Reset OTP expired. Please request a new OTP.', true);
+    // Password Reset via Email OTP
+    document.getElementById('btnSendResetOtp').addEventListener('click', async () => {
+      const identifier = document.getElementById('resetId').value.trim();
+      if (!identifier) return showAuthMsg('Please enter your registered Email or User ID.', true);
+
+      if (isCloudMode()) {
+        try {
+          showAuthMsg('Sending Password Reset OTP to your registered email...');
+          const res = await apiCall('/api/auth/send-otp', {
+            method: 'POST',
+            body: JSON.stringify({ identifier, purpose: 'reset' })
+          });
+          document.getElementById('resetVerifyBox').classList.remove('hidden');
+          showAuthMsg(res.message || 'Reset OTP sent to your registered email!');
+        } catch (err) {
+          showAuthMsg(err.message, true);
+        }
+        return;
       }
-      if (entered !== pendingResetOtp.code) return showAuthMsg('Invalid Reset OTP.', true);
-      if (newPass.length < 4) return showAuthMsg('New password must be at least 4 characters.', true);
-      const list = getAccounts();
-      const idx = list.findIndex(a => normId(a.userId) === normId(pendingResetOtp.userId));
+
+      const acc = findLocalAccount(identifier);
+      if (!acc) return showAuthMsg('No local account found for that Email or User ID.', true);
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      pendingLocalResetOtp = { userId: acc.userId, code, expires: Date.now() + 5 * 60 * 1000 };
+      document.getElementById('resetVerifyBox').classList.remove('hidden');
+      showAuthMsg(`Local Mode Reset OTP: ${code}`);
+    });
+
+    document.getElementById('btnDoReset').addEventListener('click', async () => {
+      const identifier = document.getElementById('resetId').value.trim();
+      const otp = document.getElementById('resetOtpCode').value.trim();
+      const newPassword = document.getElementById('resetNewPass').value;
+      if (!otp) return showAuthMsg('Please enter the 6-digit Reset OTP.', true);
+      if (newPassword.length < 4) return showAuthMsg('New password must be at least 4 characters.', true);
+
+      if (isCloudMode()) {
+        try {
+          const res = await apiCall('/api/auth/reset-password', {
+            method: 'POST',
+            body: JSON.stringify({ identifier, otp, newPassword })
+          });
+          document.getElementById('resetVerifyBox').classList.add('hidden');
+          document.getElementById('resetOtpCode').value = '';
+          document.getElementById('resetNewPass').value = '';
+          switchAuthTab('login');
+          showAuthMsg(res.message || 'Password updated! Please log in.');
+        } catch (err) {
+          showAuthMsg(err.message, true);
+        }
+        return;
+      }
+
+      if (!pendingLocalResetOtp || Date.now() > pendingLocalResetOtp.expires) {
+        return showAuthMsg('Reset OTP expired. Request a new OTP.', true);
+      }
+      if (otp !== pendingLocalResetOtp.code) return showAuthMsg('Invalid Reset OTP.', true);
+      const list = getLocalAccounts();
+      const idx = list.findIndex(a => normId(a.userId) === normId(pendingLocalResetOtp.userId));
       if (idx >= 0) {
-        list[idx].password = newPass;
-        saveAccounts(list);
-        pendingResetOtp = null;
+        list[idx].password = newPassword;
+        saveLocalAccounts(list);
+        pendingLocalResetOtp = null;
         document.getElementById('resetVerifyBox').classList.add('hidden');
         switchAuthTab('login');
-        showAuthMsg('Password updated successfully! You can now log in with your new password.');
+        showAuthMsg('Password updated! You can now log in.');
       }
     });
+
+    // Auto-validate Cloud Session on page load
+    async function validateCloudSessionOnLoad() {
+      if (!isCloudMode() || !getAuthToken()) return;
+      try {
+        const res = await apiCall('/api/auth/me', { method: 'GET' });
+        if (res.user) setLoggedInUser(res.user);
+      } catch (e) {
+        localStorage.removeItem(AUTH_SESSION_KEY);
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        refreshAuthUI();
+      }
+    }
 
     // Init
     try {
@@ -2650,6 +2978,7 @@
     renderFinLoanInputs();
     document.getElementById('savedEntriesCount').textContent = Object.keys(getSavedEntries()).length;
     refreshAuthUI();
+    validateCloudSessionOnLoad();
     switchTab('calc');
   </script>
 </body>
