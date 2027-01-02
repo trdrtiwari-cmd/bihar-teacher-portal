@@ -6,7 +6,7 @@
   <title>Bihar Teacher Utility Portal — Salary, Pay-Slip, 4-Page TDS/Form 16, Assets & Prapatra-I</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <style>
     .doc-table { width: 100%; border-collapse: collapse; font-size: 11px; }
     .doc-table th, .doc-table td { border: 1px solid #334155; padding: 3px 5px; vertical-align: top; }
@@ -349,9 +349,17 @@
             <h2 class="text-lg font-bold text-slate-900">Declaration of Assets &amp; Liabilities (Exact 3-Page A4 Format)</h2>
             <p class="text-xs text-slate-500">Page 1: Movable Assets • Page 2: Immovable Assets • Page 3: Liabilities (Multiple Bank Loans) &amp; Personal Details. All cells centered.</p>
           </div>
-          <button onclick="printSection('assetsPrintArea')" class="px-4 py-2 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg">
-            Print All 3 Pages (A4 PDF)
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnExportAssetsExcel" class="px-3.5 py-2 text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 rounded-lg transition" title="Export currently open Assets &amp; Liabilities declaration to Excel (.xlsx)">
+              Export Current (.xlsx)
+            </button>
+            <button type="button" id="btnOpenAssetsExportModal" class="px-3.5 py-2 text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg transition" title="Select one or multiple saved employees and export together into one Excel workbook">
+              Export Multiple (.xlsx)
+            </button>
+            <button type="button" onclick="printSection('assetsPrintArea')" class="px-4 py-2 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg transition">
+              Print All 3 Pages (A4 PDF)
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 text-xs">
@@ -487,9 +495,44 @@
         <div id="entriesList" class="p-4 max-h-96 overflow-y-auto divide-y divide-slate-100 text-sm">
           <div class="text-center py-6 text-slate-400">No saved entries yet. Click "💾 Save Entry" to save the current employee.</div>
         </div>
-        <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center text-xs">
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-between items-center gap-2 text-xs">
           <span class="text-slate-500">Tip: Uploading a different person's PDF auto-saves the previous person here!</span>
-          <button id="btnClearSavedEntries" class="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-semibold rounded-lg">Delete All Saved</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnEntriesToAssetsExcel" class="px-3 py-1.5 bg-emerald-600 text-white hover:bg-emerald-700 font-semibold rounded-lg">Export Assets (.xlsx)</button>
+            <button type="button" id="btnClearSavedEntries" class="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-semibold rounded-lg">Delete All Saved</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assets & Liabilities Multi-Record Excel Export Modal -->
+    <div id="assetsExportModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Export Assets &amp; Liabilities to Excel (.xlsx)</h3>
+            <p class="text-xs text-slate-500">Select one or multiple employee records to combine into a single Excel workbook (one formatted sheet per employee).</p>
+          </div>
+          <button type="button" id="btnCloseAssetsExport" class="px-2.5 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg">Close</button>
+        </div>
+        <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnAssetsExpSelectAll" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-100 rounded-md font-semibold">Select All</button>
+            <button type="button" id="btnAssetsExpClearAll" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-100 rounded-md font-semibold">Clear Selection</button>
+            <span id="assetsExpSelectedCount" class="font-semibold text-indigo-700">0 selected</span>
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium cursor-pointer">
+            <input type="checkbox" id="chkIncludeAssetsSummary" checked class="rounded border-slate-300 text-indigo-600" />
+            Include Summary Sheet
+          </label>
+        </div>
+        <div id="assetsExportList" class="p-4 max-h-80 overflow-y-auto divide-y divide-slate-100 text-sm"></div>
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-500">Tip: Click "Save Entry" in the top bar for each employee before exporting multiple records together.</span>
+          <div class="flex gap-2">
+            <button type="button" id="btnCancelAssetsExport" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg">Cancel</button>
+            <button type="button" id="btnConfirmAssetsExport" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg">Download Excel (.xlsx)</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2481,6 +2524,596 @@
       autoSave();
     }
     document.querySelectorAll('.asset-in').forEach(el => el.addEventListener('input', renderAssets));
+
+    // =============================================================
+    // ASSETS & LIABILITIES EXPORT TO EXCEL (.xlsx) — SINGLE & MULTIPLE
+    // =============================================================
+    function escapeHtmlAttr(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function makeUniqueSheetName(raw, usedSet) {
+      let base = String(raw || 'Employee')
+        .replace(/[:\\/?*\[\]]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!base) base = 'Employee';
+      if (base.length > 31) base = base.slice(0, 31).trim();
+      let name = base;
+      let idx = 2;
+      while (usedSet.has(name.toLowerCase())) {
+        const suffix = `_${idx++}`;
+        name = base.slice(0, Math.max(1, 31 - suffix.length)).trim() + suffix;
+      }
+      usedSet.add(name.toLowerCase());
+      return name;
+    }
+
+    function xlSetCell(ws, r, c, value, style) {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      const cell = { v: value == null ? '' : value, t: typeof value === 'number' ? 'n' : 's' };
+      if (style) cell.s = style;
+      ws[addr] = cell;
+    }
+
+    function xlApplyMergedRange(ws, merges, r1, c1, r2, c2, value, style) {
+      xlSetCell(ws, r1, c1, value, style);
+      for (let rr = r1; rr <= r2; rr++) {
+        for (let cc = c1; cc <= c2; cc++) {
+          if (rr === r1 && cc === c1) continue;
+          xlSetCell(ws, rr, cc, '', style);
+        }
+      }
+      if (r1 !== r2 || c1 !== c2) {
+        merges.push({ s: { r: r1, c: c1 }, e: { r: r2, c: c2 } });
+      }
+    }
+
+    function xlBorderThin(color = '334155') {
+      const side = { style: 'thin', color: { rgb: color } };
+      return { top: side, bottom: side, left: side, right: side };
+    }
+
+    function getAssetField(state, id, fallback = '') {
+      const v = state && state.inputs && state.inputs[id] !== undefined ? String(state.inputs[id]).trim() : '';
+      return v !== '' ? v : fallback;
+    }
+
+    function getActiveLoansList(list, nameKey) {
+      const arr = Array.isArray(list) ? list : [];
+      const active = arr.filter(ln => isMeaningfulLoan(ln && ln[nameKey], ln && ln.amount));
+      return active.length ? active : [{ [nameKey]: 'NIL', amount: 'NIL' }];
+    }
+
+    function formatLoansSummary(list, nameKey) {
+      const active = getActiveLoansList(list, nameKey);
+      if (active.length === 1 && !isMeaningfulLoan(active[0][nameKey], active[0].amount)) return 'NIL';
+      return active.map(ln => `${ln[nameKey] || 'NIL'}: ${ln.amount || 'NIL'}`).join('; ');
+    }
+
+    function buildAssetWorksheet(state) {
+      const g = (id, fb = '') => getAssetField(state, id, fb);
+      const sp = g('aSpouse', 'NIL');
+      const d1 = g('aDep1', 'NIL');
+      const d2 = g('aDep2', 'NIL');
+      const d3 = g('aDep3', 'NIL');
+      const gDues = g('lGovtDues', 'NIL');
+      const asOn = g('aAsOn', '');
+
+      const FONT_NAME = 'Calibri';
+      const stTitle = {
+        font: { name: FONT_NAME, sz: 14, bold: true, underline: true, color: { rgb: '0F172A' } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+      };
+      const stSubTitle = {
+        font: { name: FONT_NAME, sz: 11, bold: true, color: { rgb: '1E293B' } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+      };
+      const stPara = {
+        font: { name: FONT_NAME, sz: 10, color: { rgb: '0F172A' } },
+        alignment: { horizontal: 'left', vertical: 'center', wrapText: true }
+      };
+      const stSecHead = {
+        font: { name: FONT_NAME, sz: 10.5, bold: true, color: { rgb: '0F172A' } },
+        alignment: { horizontal: 'left', vertical: 'center', wrapText: true }
+      };
+      const stItalic = {
+        font: { name: FONT_NAME, sz: 9, italic: true, color: { rgb: '334155' } },
+        alignment: { horizontal: 'left', vertical: 'center', wrapText: true }
+      };
+      const stTh = {
+        font: { name: FONT_NAME, sz: 9.5, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { patternType: 'solid', fgColor: { rgb: '1E293B' } },
+        border: xlBorderThin('334155'),
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+      };
+      const stTdCenter = {
+        font: { name: FONT_NAME, sz: 9.5, color: { rgb: '0F172A' } },
+        border: xlBorderThin('475569'),
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+      };
+      const stTdLeft = {
+        font: { name: FONT_NAME, sz: 9.5, color: { rgb: '0F172A' } },
+        border: xlBorderThin('475569'),
+        alignment: { horizontal: 'left', vertical: 'center', wrapText: true }
+      };
+      const stTdLeftBold = {
+        font: { name: FONT_NAME, sz: 9.5, bold: true, color: { rgb: '0F172A' } },
+        fill: { patternType: 'solid', fgColor: { rgb: 'F1F5F9' } },
+        border: xlBorderThin('475569'),
+        alignment: { horizontal: 'left', vertical: 'center', wrapText: true }
+      };
+      const stTdAltCenter = {
+        font: { name: FONT_NAME, sz: 9.5, color: { rgb: '0F172A' } },
+        fill: { patternType: 'solid', fgColor: { rgb: 'F8FAFC' } },
+        border: xlBorderThin('475569'),
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+      };
+      const stTdAltLeft = {
+        font: { name: FONT_NAME, sz: 9.5, color: { rgb: '0F172A' } },
+        fill: { patternType: 'solid', fgColor: { rgb: 'F8FAFC' } },
+        border: xlBorderThin('475569'),
+        alignment: { horizontal: 'left', vertical: 'center', wrapText: true }
+      };
+      const stSignRight = {
+        font: { name: FONT_NAME, sz: 10, bold: true, color: { rgb: '0F172A' } },
+        alignment: { horizontal: 'right', vertical: 'bottom', wrapText: true }
+      };
+      const stSignLeft = {
+        font: { name: FONT_NAME, sz: 10, color: { rgb: '0F172A' } },
+        alignment: { horizontal: 'left', vertical: 'bottom', wrapText: true }
+      };
+
+      const ws = {};
+      const merges = [];
+      const rowHeights = [];
+      let r = 0;
+
+      // Header
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, 'Declaration of Assets and Liabilities', stTitle);
+      rowHeights[r] = { hpt: 26 };
+      r++;
+
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, `Year - ${g('aYear', '')}`, stSubTitle);
+      rowHeights[r] = { hpt: 20 };
+      r++;
+
+      const intro = `I, ${g('aName', '')}, ${g('aRel', '')}, aged ${g('aAge', '')} years, belonging to the ${g('aDept', '')} service and presently working as ${g('aDesig', '')} in ${g('aPlace', '')} give herein below the details of the assets (immovable, movable, bank balance, etc.) of myself, my spouse and dependants*:`;
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, intro, stPara);
+      rowHeights[r] = { hpt: 44 };
+      r++;
+
+      rowHeights[r] = { hpt: 8 };
+      r++;
+
+      // SECTION A: MOVABLE ASSETS
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, 'A. Details of movable assets', stSecHead);
+      rowHeights[r] = { hpt: 19 };
+      r++;
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, '(Assets in joint name indicating the extent of joint ownership will also have to be given)', stItalic);
+      rowHeights[r] = { hpt: 15 };
+      r++;
+
+      const assetHeaders = [
+        'Sr.\nNo.',
+        'Description',
+        'Self',
+        `Spouse Name(s)\n${sp}`,
+        `Dependant-1 Name\n${d1}`,
+        `Dependant-2 Name\n${d2}`,
+        `Dependant-3 Etc. Name\n${d3}`
+      ];
+      assetHeaders.forEach((h, c) => xlSetCell(ws, r, c, h, stTh));
+      rowHeights[r] = { hpt: 34 };
+      r++;
+
+      const movableRows = [
+        ['(i)', 'Cash', g('mCashS','NIL'), g('mCashP','NIL'), g('mCashD1','NIL'), g('mCashD2','NIL'), g('mCashD3','NIL')],
+        ['(ii)', 'Deposits in Banks, Financial Institutions and Non-Banking Financial Companies', g('mBankS','NIL'), g('mBankP','NIL'), g('mBankD1','NIL'), g('mBankD2','NIL'), g('mBankD3','NIL')],
+        ['(iii)', 'Bonds, Debentures and Shares in companies', g('mBondS','NIL'), g('mBondP','NIL'), g('mBondD1','NIL'), g('mBondD2','NIL'), g('mBondD3','NIL')],
+        ['(iv)', 'Other financial institutions, NSS, Postal Savings, LIC Policies, etc.', g('mLicS','NIL'), g('mLicP','NIL'), g('mLicD1','NIL'), g('mLicD2','NIL'), g('mLicD3','NIL')],
+        ['(v)', 'Motor Vehicles (Details of make, reg. no. etc.)', g('mVehS','NIL'), g('mVehP','NIL'), g('mVehD1','NIL'), g('mVehD2','NIL'), g('mVehD3','NIL')],
+        ['(vi)', 'Jewellery (give details of weight and value)', g('mJewS','NIL'), g('mJewP','NIL'), g('mJewD1','NIL'), g('mJewD2','NIL'), g('mJewD3','NIL')],
+        ['(vii)', 'Other assets, such as values of claims / interests', g('mOthS','NIL'), g('mOthP','NIL'), g('mOthD1','NIL'), g('mOthD2','NIL'), g('mOthD3','NIL')]
+      ];
+      movableRows.forEach((vals, idx) => {
+        const useAlt = idx % 2 === 1;
+        vals.forEach((v, c) => {
+          xlSetCell(ws, r, c, v, c === 1 ? (useAlt ? stTdAltLeft : stTdLeft) : (useAlt ? stTdAltCenter : stTdCenter));
+        });
+        rowHeights[r] = { hpt: 30 };
+        r++;
+      });
+
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, 'Note: Value of Bonds / shares / Debentures as per the latest market value in Stock Exchange in respect of listed companies and as per books in the case of non listed companies should be given.  * Dependant here means a person substantially dependent on the income of the employee.', stItalic);
+      rowHeights[r] = { hpt: 28 };
+      r++;
+
+      xlApplyMergedRange(ws, merges, r, 4, r, 6, 'Signature of Employee', stSignRight);
+      rowHeights[r] = { hpt: 28 };
+      r++;
+
+      rowHeights[r] = { hpt: 12 };
+      r++;
+
+      // SECTION B: IMMOVABLE ASSETS
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, 'B. Details of Immovable assets', stSecHead);
+      rowHeights[r] = { hpt: 19 };
+      r++;
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, '[Note: Properties in joint ownership indicating the extent of joint ownership will also have to be indicated]', stItalic);
+      rowHeights[r] = { hpt: 15 };
+      r++;
+
+      assetHeaders.forEach((h, c) => xlSetCell(ws, r, c, h, stTh));
+      rowHeights[r] = { hpt: 34 };
+      r++;
+
+      const immRows = [
+        ['(i)', 'Agricultural Land\n- Location(s)\n- Survey number(s)\n- Extent (Total Measurement)\n- Current market value', g('iAgri','NIL'), g('iAgriP','NIL'), g('iAgriD1','NIL'), g('iAgriD2','NIL'), g('iAgriD3','NIL')],
+        ['(ii)', 'Non-Agricultural Land\n- Location(s)\n- Survey number(s)\n- Extent (Total Measurement)\n- Current market value', g('iNonAgri','NIL'), g('iNonAgriP','NIL'), g('iNonAgriD1','NIL'), g('iNonAgriD2','NIL'), g('iNonAgriD3','NIL')],
+        ['(iii)', 'Buildings (Commercial and residential)\n- Location(s)\n- Survey / door number(s)\n- Extent (Total Measurement)\n- Current market value', g('iBldg','NIL'), g('iBldgP','NIL'), g('iBldgD1','NIL'), g('iBldgD2','NIL'), g('iBldgD3','NIL')],
+        ['(iv)', 'Houses / Apartments, etc.\n- Location(s)\n- Survey / door number(s)\n- Extent (Total Measurement)\n- Current market value', g('iHouse','NIL'), g('iHouseP','NIL'), g('iHouseD1','NIL'), g('iHouseD2','NIL'), g('iHouseD3','NIL')],
+        ['(v)', 'Others (such as interest in property)', g('iOther','NIL'), g('iOtherP','NIL'), g('iOtherD1','NIL'), g('iOtherD2','NIL'), g('iOtherD3','NIL')]
+      ];
+      immRows.forEach((vals, idx) => {
+        const useAlt = idx % 2 === 1;
+        vals.forEach((v, c) => {
+          xlSetCell(ws, r, c, v, c === 1 ? (useAlt ? stTdAltLeft : stTdLeft) : (useAlt ? stTdAltCenter : stTdCenter));
+        });
+        rowHeights[r] = { hpt: idx === 4 ? 32 : 66 };
+        r++;
+      });
+
+      xlApplyMergedRange(ws, merges, r, 4, r, 6, 'Signature of Employee', stSignRight);
+      rowHeights[r] = { hpt: 28 };
+      r++;
+
+      rowHeights[r] = { hpt: 12 };
+      r++;
+
+      // SECTION (2): LIABILITIES & OVERDUES
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, '(2) I give herein below the details of my liabilities / overdues to public financial institutions and government dues:-', stSecHead);
+      rowHeights[r] = { hpt: 22 };
+      r++;
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, '[Note: Please give separate details for each item]', stItalic);
+      rowHeights[r] = { hpt: 15 };
+      r++;
+
+      xlSetCell(ws, r, 0, 'Sr. No.', stTh);
+      xlApplyMergedRange(ws, merges, r, 1, r, 2, 'Description', stTh);
+      xlApplyMergedRange(ws, merges, r, 3, r, 4, 'Name & address of Bank / Financial Institution(s) / Department(s)', stTh);
+      xlApplyMergedRange(ws, merges, r, 5, r, 6, `Amount outstanding as on ${asOn}`, stTh);
+      rowHeights[r] = { hpt: 32 };
+      r++;
+
+      // Dynamic Bank Loans
+      const bLoans = getActiveLoansList(state.bankLoans, 'bank');
+      const bStart = r;
+      bLoans.forEach(ln => {
+        xlApplyMergedRange(ws, merges, r, 3, r, 4, ln.bank || 'NIL', stTdCenter);
+        xlApplyMergedRange(ws, merges, r, 5, r, 6, ln.amount || 'NIL', stTdCenter);
+        rowHeights[r] = { hpt: 24 };
+        r++;
+      });
+      xlApplyMergedRange(ws, merges, bStart, 0, r - 1, 0, '(a)', stTdCenter);
+      xlApplyMergedRange(ws, merges, bStart, 1, r - 1, 2, '(i) Loans from Banks', stTdLeft);
+
+      // Dynamic Financial Institution Loans
+      const fLoans = getActiveLoansList(state.finLoans, 'name');
+      const fStart = r;
+      fLoans.forEach(ln => {
+        xlApplyMergedRange(ws, merges, r, 3, r, 4, ln.name || 'NIL', stTdAltCenter);
+        xlApplyMergedRange(ws, merges, r, 5, r, 6, ln.amount || 'NIL', stTdAltCenter);
+        rowHeights[r] = { hpt: 24 };
+        r++;
+      });
+      xlApplyMergedRange(ws, merges, fStart, 0, r - 1, 0, '', stTdAltCenter);
+      xlApplyMergedRange(ws, merges, fStart, 1, r - 1, 2, '(ii) Loans from financial institutions', stTdAltLeft);
+
+      // Government Dues & Taxes
+      const fixedLiab = [
+        ['', '(iii) Government Dues: (a) dues to departments dealing with government accommodation', 'NIL', gDues],
+        ['', '(b) dues to departments dealing with supply of water', 'NIL', gDues],
+        ['', '(c) dues to departments dealing with supply of electricity', 'NIL', gDues],
+        ['', '(d) dues to departments dealing with telephones', 'NIL', gDues],
+        ['', '(e) dues to departments dealing with government transport', 'NIL', gDues],
+        ['', '(f) Other dues, if any', 'NIL', gDues],
+        ['(b)', '(i) Income Tax including surcharge [Assessment Year up to which ITR filed & PAN]', g('aPan', 'NIL'), `AY ${g('aItrAy', '-')}\nNIL`],
+        ['', '(ii) Wealth Tax [Assessment Year up to which Wealth Tax return filed]', 'NIL', 'NIL'],
+        ['', '(iii) Sales Tax [Only in case of proprietary business]', 'NIL', 'NIL'],
+        ['', '(iv) Property Tax', 'NIL', 'NIL']
+      ];
+      fixedLiab.forEach((row, idx) => {
+        const alt = idx % 2 === 1;
+        xlSetCell(ws, r, 0, row[0], alt ? stTdAltCenter : stTdCenter);
+        xlApplyMergedRange(ws, merges, r, 1, r, 2, row[1], alt ? stTdAltLeft : stTdLeft);
+        xlApplyMergedRange(ws, merges, r, 3, r, 4, row[2], alt ? stTdAltCenter : stTdCenter);
+        xlApplyMergedRange(ws, merges, r, 5, r, 6, row[3], alt ? stTdAltCenter : stTdCenter);
+        rowHeights[r] = { hpt: idx === 6 ? 28 : 22 };
+        r++;
+      });
+
+      rowHeights[r] = { hpt: 10 };
+      r++;
+
+      // SECTION C: PERSONAL DETAILS
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, 'C. Personal Details', stSecHead);
+      rowHeights[r] = { hpt: 20 };
+      r++;
+
+      const addPairRow = (l1, v1, l2, v2) => {
+        xlApplyMergedRange(ws, merges, r, 0, r, 1, l1, stTdLeftBold);
+        xlApplyMergedRange(ws, merges, r, 2, r, 3, v1, stTdCenter);
+        xlSetCell(ws, r, 4, l2, stTdLeftBold);
+        xlApplyMergedRange(ws, merges, r, 5, r, 6, v2, stTdCenter);
+        rowHeights[r] = { hpt: 22 };
+        r++;
+      };
+      addPairRow('GPF / CPF / PRAN No. :-', g('aPran', '-'), 'Gender (M/F)', g('aGender', '-'));
+      addPairRow('Date of Birth (DD/MM/YYYY) :-', g('aDob', '-'), 'Class / Group (A/B/C)', g('aGroup', '-'));
+      if (g('aAadhaar', '')) {
+        xlApplyMergedRange(ws, merges, r, 0, r, 1, 'AADHAAR No. :-', stTdLeftBold);
+        xlApplyMergedRange(ws, merges, r, 2, r, 6, g('aAadhaar', ''), stTdCenter);
+        rowHeights[r] = { hpt: 22 };
+        r++;
+      }
+      addPairRow('Cadre :-', g('aDept', '-'), 'Home District', g('aDist', '-'));
+
+      rowHeights[r] = { hpt: 10 };
+      r++;
+
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, 'I hereby declare that the above details are true to the best of my knowledge and belief.', stPara);
+      rowHeights[r] = { hpt: 20 };
+      r++;
+
+      xlApplyMergedRange(ws, merges, r, 0, r, 3, `Place: ${g('aPlace', '')}\nDate: ___________________`, stSignLeft);
+      xlApplyMergedRange(ws, merges, r, 4, r, 6, `Signature of Employee: ______________________\nName: ${g('aName', '')}\nDesignation: ${g('aDesig', '')}\nDepartment: ${g('aDept', '')}`, stSignRight);
+      rowHeights[r] = { hpt: 62 };
+      r++;
+
+      xlApplyMergedRange(ws, merges, r, 0, r, 6, 'Note: Please sign each page of the declaration. Asset declaration form must be in A4 size white paper with computer typed (single side) in prescribed format.', stItalic);
+      rowHeights[r] = { hpt: 24 };
+      r++;
+
+      ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: r - 1, c: 6 } });
+      ws['!merges'] = merges;
+      ws['!cols'] = [
+        { wch: 8 }, { wch: 36 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }
+      ];
+      ws['!rows'] = rowHeights;
+      ws['!margins'] = { left: 0.3, right: 0.3, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 };
+      return ws;
+    }
+
+    function buildAssetsSummarySheet(records) {
+      const headers = [
+        'Sr. No.', 'Employee Name', 'Year', 'As On Date', 'Designation',
+        'School / Place', 'PRAN / GPF No.', 'PAN', 'DOB', 'Home District',
+        'Self Cash', 'Self Bank Deposits', 'Self Vehicles', 'Self Jewellery',
+        'Agri Land (Self)', 'Non-Agri Land (Self)', 'Buildings / Houses (Self)',
+        'Bank Loans', 'Fin. Inst. Loans', 'Govt. Dues'
+      ];
+      const stBanner = {
+        font: { name: 'Calibri', sz: 13, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { patternType: 'solid', fgColor: { rgb: '0F172A' } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+      };
+      const stMeta = {
+        font: { name: 'Calibri', sz: 9.5, italic: true, color: { rgb: '334155' } },
+        fill: { patternType: 'solid', fgColor: { rgb: 'E2E8F0' } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+      };
+      const stTh = {
+        font: { name: 'Calibri', sz: 9.5, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { patternType: 'solid', fgColor: { rgb: '1E293B' } },
+        border: xlBorderThin('334155'),
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+      };
+
+      const ws = {};
+      const merges = [];
+      const rowHeights = [];
+      const lastCol = headers.length - 1;
+
+      xlApplyMergedRange(ws, merges, 0, 0, 0, lastCol, 'Bihar Teacher Utility Portal — Consolidated Assets & Liabilities Summary', stBanner);
+      rowHeights[0] = { hpt: 28 };
+      xlApplyMergedRange(ws, merges, 1, 0, 1, lastCol, `Total Records Exported: ${records.length}  |  Exported On: ${new Date().toLocaleString()}`, stMeta);
+      rowHeights[1] = { hpt: 18 };
+      headers.forEach((h, c) => xlSetCell(ws, 2, c, h, stTh));
+      rowHeights[2] = { hpt: 30 };
+
+      records.forEach((rec, i) => {
+        const r = i + 3;
+        const st = rec.state || {};
+        const g = (id, fb = '') => getAssetField(st, id, fb);
+        const bg = i % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+        const bld = [g('iBldg', 'NIL'), g('iHouse', 'NIL')].filter(v => v && v.toUpperCase() !== 'NIL').join(' | ') || 'NIL';
+        const rowVals = [
+          i + 1,
+          g('aName', rec.name || '-'),
+          g('aYear', '-'),
+          g('aAsOn', '-'),
+          g('aDesig', '-'),
+          g('aPlace', '-'),
+          g('aPran', '-'),
+          g('aPan', '-'),
+          g('aDob', '-'),
+          g('aDist', '-'),
+          g('mCashS', 'NIL'),
+          g('mBankS', 'NIL'),
+          g('mVehS', 'NIL'),
+          g('mJewS', 'NIL'),
+          g('iAgri', 'NIL'),
+          g('iNonAgri', 'NIL'),
+          bld,
+          formatLoansSummary(st.bankLoans, 'bank'),
+          formatLoansSummary(st.finLoans, 'name'),
+          g('lGovtDues', 'NIL')
+        ];
+        rowVals.forEach((v, c) => {
+          const style = {
+            font: { name: 'Calibri', sz: 9.5, bold: c === 1, color: { rgb: '0F172A' } },
+            fill: { patternType: 'solid', fgColor: { rgb: bg } },
+            border: xlBorderThin('CBD5E1'),
+            alignment: { horizontal: (c === 0 || c === 2 || c === 3 || c === 6 || c === 7 || c === 8) ? 'center' : 'left', vertical: 'center', wrapText: true }
+          };
+          xlSetCell(ws, r, c, v, style);
+        });
+        rowHeights[r] = { hpt: 28 };
+      });
+
+      ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: records.length + 2, c: lastCol } });
+      ws['!merges'] = merges;
+      ws['!rows'] = rowHeights;
+      ws['!cols'] = [
+        { wch: 7 }, { wch: 22 }, { wch: 12 }, { wch: 12 }, { wch: 18 },
+        { wch: 26 }, { wch: 16 }, { wch: 13 }, { wch: 13 }, { wch: 14 },
+        { wch: 14 }, { wch: 16 }, { wch: 22 }, { wch: 18 },
+        { wch: 16 }, { wch: 16 }, { wch: 22 },
+        { wch: 24 }, { wch: 22 }, { wch: 14 }
+      ];
+      ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 2, c: 0 }, e: { r: records.length + 2, c: lastCol } }) };
+      ws['!margins'] = { left: 0.25, right: 0.25, top: 0.3, bottom: 0.3, header: 0.15, footer: 0.15 };
+      return ws;
+    }
+
+    function exportAssetsRecordsToExcel(records, includeSummary = false) {
+      if (typeof XLSX === 'undefined') {
+        alert('Excel library is still loading. Please check your internet connection and try again.');
+        return;
+      }
+      if (!Array.isArray(records) || !records.length) {
+        alert('Please select at least one employee record to export.');
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      const usedNames = new Set();
+
+      if (includeSummary) {
+        const sumSheetName = makeUniqueSheetName('Summary', usedNames);
+        XLSX.utils.book_append_sheet(wb, buildAssetsSummarySheet(records), sumSheetName);
+      }
+
+      records.forEach((rec, idx) => {
+        const st = rec.state || {};
+        const empName = getAssetField(st, 'aName', rec.name || `Employee_${idx + 1}`);
+        const sheetName = makeUniqueSheetName(empName, usedNames);
+        XLSX.utils.book_append_sheet(wb, buildAssetWorksheet(st), sheetName);
+      });
+
+      if (records.length === 1) {
+        const st = records[0].state || {};
+        const safeName = (getAssetField(st, 'aName', records[0].name || 'Employee')).replace(/[^A-Za-z0-9_-]+/g, '_');
+        const yr = (getAssetField(st, 'aYear', 'FY')).replace(/[^A-Za-z0-9_-]+/g, '_');
+        XLSX.writeFile(wb, `Assets_Liabilities_${safeName}_${yr}.xlsx`);
+      } else {
+        const dt = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `Assets_Liabilities_${records.length}_Employees_${dt}.xlsx`);
+      }
+    }
+
+    function updateAssetsExportCount() {
+      const n = document.querySelectorAll('.assets-exp-chk:checked').length;
+      document.getElementById('assetsExpSelectedCount').textContent = `${n} selected`;
+    }
+
+    function openAssetsExportModal() {
+      const curState = collectState();
+      const curName = getAssetField(curState, 'aName', '') || getAssetField(curState, 'sName', '') || 'Current Open Form';
+      const curPran = getAssetField(curState, 'aPran', '') || getAssetField(curState, 'sPran', '') || '-';
+      const curYear = getAssetField(curState, 'aYear', '');
+      const curKey = getCurrentLoadedPersonKey();
+
+      const entriesMap = getSavedEntries();
+      const savedList = Object.values(entriesMap).sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
+
+      const rows = [];
+      rows.push(`
+        <label class="py-2.5 flex items-center gap-3 cursor-pointer hover:bg-indigo-50/40 px-2 rounded-lg">
+          <input type="checkbox" class="assets-exp-chk w-4 h-4 rounded border-slate-300 text-indigo-600" data-exp-src="__CURRENT__" checked />
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-slate-900 truncate">${escapeHtmlAttr(curName)} <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 ml-1">Current Form</span></div>
+            <div class="text-xs text-slate-500">PRAN: ${escapeHtmlAttr(curPran)}${curYear ? ' • Year: ' + escapeHtmlAttr(curYear) : ''}</div>
+          </div>
+        </label>
+      `);
+
+      savedList.forEach(item => {
+        const st = item.state || {};
+        const nm = getAssetField(st, 'aName', item.name || item.id);
+        const pran = getAssetField(st, 'aPran', item.id || '-');
+        const yr = getAssetField(st, 'aYear', '');
+        const isSameAsCurrent = curKey && item.key === curKey;
+        rows.push(`
+          <label class="py-2.5 flex items-center gap-3 cursor-pointer hover:bg-slate-50 px-2 rounded-lg">
+            <input type="checkbox" class="assets-exp-chk w-4 h-4 rounded border-slate-300 text-indigo-600" data-exp-src="${escapeHtmlAttr(item.key)}" ${isSameAsCurrent ? '' : 'checked'} />
+            <div class="flex-1 min-w-0">
+              <div class="font-bold text-slate-800 truncate">${escapeHtmlAttr(nm)} ${isSameAsCurrent ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 ml-1">Same as Current</span>' : ''}</div>
+              <div class="text-xs text-slate-500">PRAN/ID: ${escapeHtmlAttr(pran)}${yr ? ' • Year: ' + escapeHtmlAttr(yr) : ''} • Saved: ${escapeHtmlAttr(new Date(item.savedAt).toLocaleDateString())}</div>
+            </div>
+          </label>
+        `);
+      });
+
+      if (!savedList.length) {
+        rows.push(`<div class="py-4 px-2 text-xs text-slate-500 bg-slate-50 rounded-lg mt-2 text-center">No saved entries yet — only the current open form is listed. Use <strong>"Save Entry"</strong> in the top bar to save multiple employees and export them together into one workbook.</div>`);
+      }
+
+      const listEl = document.getElementById('assetsExportList');
+      listEl.innerHTML = rows.join('');
+      listEl.querySelectorAll('.assets-exp-chk').forEach(chk => chk.addEventListener('change', updateAssetsExportCount));
+      document.getElementById('chkIncludeAssetsSummary').checked = savedList.length > 0;
+      updateAssetsExportCount();
+      document.getElementById('assetsExportModal').classList.remove('hidden');
+    }
+
+    document.getElementById('btnExportAssetsExcel').addEventListener('click', () => {
+      const curState = collectState();
+      exportAssetsRecordsToExcel([{ name: getAssetField(curState, 'aName', 'Employee'), state: curState }], false);
+    });
+    document.getElementById('btnOpenAssetsExportModal').addEventListener('click', openAssetsExportModal);
+    document.getElementById('btnEntriesToAssetsExcel').addEventListener('click', () => {
+      document.getElementById('entriesModal').classList.add('hidden');
+      openAssetsExportModal();
+    });
+    document.getElementById('btnCloseAssetsExport').addEventListener('click', () => document.getElementById('assetsExportModal').classList.add('hidden'));
+    document.getElementById('btnCancelAssetsExport').addEventListener('click', () => document.getElementById('assetsExportModal').classList.add('hidden'));
+    document.getElementById('btnAssetsExpSelectAll').addEventListener('click', () => {
+      document.querySelectorAll('.assets-exp-chk').forEach(chk => { chk.checked = true; });
+      updateAssetsExportCount();
+    });
+    document.getElementById('btnAssetsExpClearAll').addEventListener('click', () => {
+      document.querySelectorAll('.assets-exp-chk').forEach(chk => { chk.checked = false; });
+      updateAssetsExportCount();
+    });
+    document.getElementById('btnConfirmAssetsExport').addEventListener('click', () => {
+      const entriesMap = getSavedEntries();
+      const selected = [];
+      document.querySelectorAll('.assets-exp-chk:checked').forEach(chk => {
+        const key = chk.dataset.expSrc;
+        if (key === '__CURRENT__') {
+          const st = collectState();
+          selected.push({ name: getAssetField(st, 'aName', 'Employee'), state: st });
+        } else if (entriesMap[key]) {
+          selected.push({ name: entriesMap[key].name, state: entriesMap[key].state });
+        }
+      });
+      if (!selected.length) {
+        alert('Please check at least one employee record to export.');
+        return;
+      }
+      const includeSummary = document.getElementById('chkIncludeAssetsSummary').checked;
+      exportAssetsRecordsToExcel(selected, includeSummary);
+      document.getElementById('assetsExportModal').classList.add('hidden');
+      const gb = document.getElementById('globalSyncBanner');
+      document.getElementById('globalSyncMsg').textContent = `Exported ${selected.length} Assets & Liabilities record(s) to Excel (.xlsx)!`;
+      gb.classList.remove('hidden');
+    });
 
     // =============================================================
     // AUTO-SAVE & PORTABLE BACKUP
