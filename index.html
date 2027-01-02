@@ -55,8 +55,50 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
+  <!-- Dedicated Logged-Out / Sign-In Landing Screen -->
+  <div id="loggedOutScreen" class="no-print hidden min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-6 py-6 bg-slate-900 text-white text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-500 flex items-center justify-center font-extrabold text-2xl shadow-lg">BT</div>
+        <h1 class="text-xl font-extrabold tracking-tight">Bihar Teacher Utility Portal</h1>
+        <p class="text-xs text-slate-300 leading-relaxed">Salary Calculator • HRMS Pay-Slip • 4-Page TDS / Form 16 • Assets &amp; Liabilities • प्रपत्र-I Arrear</p>
+      </div>
+      <div class="p-6 space-y-4">
+        <div id="loggedOutBanner" class="hidden text-xs px-3.5 py-2.5 rounded-xl font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 text-center"></div>
+        <div class="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+          <span id="gateCloudStatus" class="font-semibold text-emerald-700">🟢 Cloud Server Connected</span>
+          <button type="button" id="btnGateServerCfg" class="text-indigo-600 hover:underline font-semibold">Server Settings</button>
+        </div>
+        <div class="space-y-2.5 text-sm">
+          <button type="button" id="btnGateLogin" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-sm transition">
+            🔐 Login with User ID / Email
+          </button>
+          <button type="button" id="btnGateOtp" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-sm transition">
+            📧 Login with 6-Digit Email OTP
+          </button>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" id="btnGateSignup" class="py-2.5 px-3 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl transition">
+              ✨ Create Account
+            </button>
+            <button type="button" id="btnGateReset" class="py-2.5 px-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl transition">
+              🔑 Reset Password
+            </button>
+          </div>
+        </div>
+        <div class="relative py-1">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+          <div class="relative flex justify-center text-[11px]"><span class="bg-white px-2.5 text-slate-400 font-medium">or</span></div>
+        </div>
+        <button type="button" id="btnContinueGuest" class="w-full py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition">
+          Continue without Login (Guest / Offline Mode)
+        </button>
+        <p class="text-[10px] text-slate-400 text-center">Sign in to sync your saved employee entries &amp; forms securely across your phone and laptop.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Navigation -->
-  <header class="no-print bg-slate-900 text-white shadow-md sticky top-0 z-40">
+  <header id="portalHeader" class="no-print bg-slate-900 text-white shadow-md sticky top-0 z-40">
     <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center font-bold text-lg">BT</div>
@@ -102,7 +144,7 @@
     </div>
   </header>
 
-  <main class="max-w-[1440px] mx-auto p-3 md:p-6 space-y-6">
+  <main id="portalMain" class="max-w-[1440px] mx-auto p-3 md:p-6 space-y-6">
     <div id="globalSyncBanner" class="no-print hidden bg-emerald-50 border border-emerald-300 text-emerald-900 px-4 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between gap-2">
       <span id="globalSyncMsg"></span>
       <button onclick="document.getElementById('globalSyncBanner').classList.add('hidden')" class="text-emerald-700 hover:text-emerald-900 font-bold px-2">×</button>
@@ -350,6 +392,10 @@
             <p class="text-xs text-slate-500">Page 1: Movable Assets • Page 2: Immovable Assets • Page 3: Liabilities (Multiple Bank Loans) &amp; Personal Details. All cells centered.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnUploadAssetsPdf" class="px-3.5 py-2 text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 rounded-lg transition shadow-sm" title="Upload Bihar HRMS Monthly Pay-Slip or Annual Salary Statement PDF(s) to auto-fill all available details without deleting your existing asset entries">
+              📄 Upload PDF (Monthly / Yearly Slip)
+            </button>
+            <input type="file" id="assetsPdfInput" accept="application/pdf" multiple class="hidden" />
             <button type="button" id="btnExportAssetsExcel" class="px-3.5 py-2 text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 rounded-lg transition" title="Export currently open Assets &amp; Liabilities declaration to Excel (.xlsx)">
               Export Current (.xlsx)
             </button>
@@ -361,6 +407,7 @@
             </button>
           </div>
         </div>
+        <div id="assetsImportStatus" class="hidden text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg"></div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 text-xs">
           <div><label class="block text-slate-500 mb-1">Year</label><input id="aYear" value="2025-2026" class="asset-in w-full px-2.5 py-1.5 border rounded-lg" /></div>
@@ -537,6 +584,8 @@
       </div>
     </div>
 
+  </main>
+
     <!-- Account Auth Modal (Cloud Cross-Device Auth + Email OTP + Password Reset) -->
     <div id="authModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
@@ -671,7 +720,7 @@
         </div>
       </div>
     </div>
-  </main>
+
 
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -797,36 +846,52 @@
       };
       const grabNum = (re) => parseFloat((grab(re) || '0').replace(/,/g, '')) || 0;
 
-      const basic = grabNum(/Basic\s*Pay\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/Basic\s*Rate\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
-      const hra = grabNum(/House\s*Rent\s*Allowance\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bHRA\b\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
-      const da = grabNum(/Dearness\s*Allowance\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bDA\b\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
-      const med = grabNum(/Medical\s*Allowance\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
-      const nps = grabNum(/NPS\s*contribution\s*(?:employee)?\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bNPS\b\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
-      const gis = grabNum(/GIS\s*State\s*Govt\.?\s*Employees\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bGIS\b\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
-      const ptax = grabNum(/Professional\s*Tax\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
-      const tds = grabNum(/Income\s*Tax\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i);
-      const gross = grabNum(/Gross\s*Earning\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || (basic + hra + da + med);
-      const totDed = grabNum(/Gross\s*Deduction\s*[:\|]?\s*([\d,]+(?:\.\d+)?)/i) || (nps + gis + ptax + tds);
+      const basic = grabNum(/Basic\s*Pay\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/Basic\s*Rate\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);
+      const hra = grabNum(/House\s*Rent\s*Allowance\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bHRA\b\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);
+      const da = grabNum(/Dearness\s*Allowance\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bDA\b\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);
+      const med = grabNum(/Medical\s*Allowance\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);
+      const ta = grabNum(/(?:City\s*)?Transport\s*Allowance\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);
+      const nps = grabNum(/NPS\s*contribution\s*(?:employee)?\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bNPS\b\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);
+      const gis = grabNum(/GIS\s*State\s*Govt\.?\s*Employees\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i) || grabNum(/\bGIS\b\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);
+      const ptax = grabNum(/Profession(?:al)?\s*Tax\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);
+      const tds = grabNum(/Income\s*Tax\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i);
+      const gross = grabNum(/Gross\s*Earnings?\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i) || (basic + hra + da + med + ta);
+      const totDed = grabNum(/Gross\s*Deductions?\s*[:\|]?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d+)?)/i) || (nps + gis + ptax + tds);
 
       if (basic === 0 && gross === 0) return null;
+
+      const office = grab(/Current\s*Office\s*[:\-]?\s*([A-Za-z0-9\s().,-]+?)(?=\s+(?:Grade|D\.?\s*O\.?\s*J|DOJ|GPF|PAN|Bank|Basic|IFSC)|$)/i);
+      const grade = grab(/Grade\s*[:\-]?\s*([A-Za-z\s]+?)(?=\s+(?:IFSC|D\.?\s*O\.?\s*J|DOJ|GPF|PAN|Service|Bank|Designation)|$)/i);
+      const distMatch = office.match(/(?:Office|DEO|DPO)\s+([A-Z][A-Za-z\s]+?)(?:\s*\(\d+\)|$)/i);
+      const deptRaw = grab(/(?:Current\s*)?Department\s*[:\-]?\s*([A-Za-z0-9\s().,-]+?)(?=\s+(?:Current|Grade|DOJ|GPF|PAN|Bank|Designation)|$)/i);
+      const inferredDept = deptRaw || (/Education|School\s*Teacher/i.test(office + ' ' + grade) ? 'EDUCATION DEPARTMENT OF BIHAR' : '');
+      const attM = full.match(/(?:TotDaysMth|Total\s*Days(?:\s*of\s*Month)?)\s+Paid\s*Days\s+LWP\s+Total\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})/i);
 
       return {
         monthFull: `${yr}-${mon}`,
         monthShort: `${mon}-${yr.slice(2)}`,
         empCode: grab(/Employee\s*(?:Code|ID)\s*[:\-]?\s*(\d+)/i),
-        empName: grab(/Employee\s*Name\s*[:\-]?\s*([A-Z.\s]+?)(?=\s+(?:Current|DOJ|GPF|PAN|Bank|Grade|Designation)|$)/i),
-        office: grab(/Current\s*Office\s*[:\-]?\s*([A-Za-z0-9\s().,-]+?)(?=\s+(?:Grade|DOJ|GPF|PAN|Bank|Basic|IFSC)|$)/i),
-        grade: grab(/Grade\s*[:\-]?\s*([A-Za-z\s]+?)(?=\s+(?:IFSC|DOJ|GPF|PAN|Service|Bank)|$)/i),
-        desig: grab(/Designation\s*[:\-]?\s*([A-Za-z0-9\s()-]+?)(?=\s+(?:ATTENDANCE|Basic|Bank|Earning|Total)|$)/i),
-        doj: grab(/\bDOJ\s*[:\-]?\s*([0-9]{1,2}-[0-9]{1,2}-[0-9]{2,4})/i),
-        dor: grab(/Date\s*of\s*Retirement\s*[:\-]?\s*([0-9]{1,2}-[0-9]{1,2}-[0-9]{2,4})/i),
-        pran: grab(/GPF\/PRAN\s*[:\-]?\s*([A-Z0-9]+)/i),
+        empName: grab(/Employee\s*Name\s*[:\-]?\s*([A-Z.\s]+?)(?=\s+(?:Current|D\.?\s*O\.?\s*J|DOJ|GPF|PAN|Bank|Grade|Designation)|$)/i),
+        office,
+        treasury: distMatch ? distMatch[1].trim().toUpperCase() : '',
+        department: inferredDept,
+        grade,
+        desig: grab(/Designation\s*[:\-]?\s*([A-Za-z0-9\s()-]+?)(?=\s+(?:ATTENDANCE|Basic|Bank|Earning|Total|IFSC|Date)|$)/i),
+        doj: grab(/(?:\bD\.?\s*O\.?\s*J\.?|Date\s*of\s*Joining)\s*[:\-]?\s*([0-9]{1,2}[-\/][0-9]{1,2}[-\/][0-9]{2,4})/i),
+        dor: grab(/Date\s*of\s*Retirement\s*[:\-]?\s*([0-9]{1,2}[-\/][0-9]{1,2}[-\/][0-9]{2,4})/i),
+        dob: grab(/(?:Date\s*of\s*Birth|\bD\.?\s*O\.?\s*B\.?)\s*[:\-]?\s*([0-9]{1,2}[-\/][0-9]{1,2}[-\/][0-9]{2,4})/i),
+        gender: grab(/\bGender\s*[:\-]?\s*(Male|Female|M|F)\b/i),
+        payLevel: grab(/(?:Pay\s*)?Level\s*[:\-]?\s*([A-Za-z0-9-]+)/i),
+        pran: grab(/GPF\s*\/\s*PRAN\s*[:\-]?\s*([A-Z0-9]+)/i) || grab(/\bPRAN\b\s*(?:No\.?)?\s*[:\-]?\s*([A-Z0-9]{6,20})/i),
         pan: grab(/\bPAN\s*[:\-]?\s*([A-Z]{5}\d{4}[A-Z])/i),
-        service: grab(/Service\s*Type\s*[:\-]?\s*([A-Za-z.\s()]+?)(?=\s+(?:Date|Bank|Basic|Designation)|$)/i),
+        service: grab(/Service\s*Type\s*[:\-]?\s*([A-Za-z.\s()]+?)(?=\s+(?:Date|Bank|Basic|Designation|IFSC)|$)/i),
         bankName: grab(/Bank\s*Name\s*[:\-]?\s*([A-Za-z0-9\s]+?)(?=\s+(?:Bank\s*A\/C|Basic|IFSC|Designation)|$)/i),
         bankAc: grab(/Bank\s*A\/C\s*[:\-]?\s*(\d+)/i),
         ifsc: grab(/IFSC\s*Code\s*[:\-]?\s*([A-Z0-9]{11})/i),
-        basic, hra, da, med, nps, gis, ptax, tds,
+        days: attM ? attM[1] : '',
+        paid: attM ? attM[2] : '',
+        lwp: attM ? attM[3] : '',
+        basic, hra, da, med, ta, nps, gis, ptax, tds,
         otherDed: Math.max(0, totDed - nps - gis)
       };
     }
@@ -870,15 +935,27 @@
       // Try to extract district/treasury from office (e.g., "District Education Office MADHUBANI (4804)")
       const distMatch = officeRaw.match(/Office\s+([A-Z][A-Za-z\s]+?)(?:\s*\(\d+\)|$)/i);
 
+      const deptFound = findMeta(new RegExp(`(?:Current\\s*)?Department\\s*[:\\-]?\\s*([^\\n]{2,60}?)${stopRe}`, 'i'));
+      const desigFound = findMeta(new RegExp(`Designation\\s*[:\\-]?\\s*([^\\n]{2,60}?)${stopRe}`, 'i'));
       const info = {
         empCode: findMeta(/Employee\s*(?:ID|Code)\s*[:\-]?\s*(\d{4,15})/i),
         name: findMeta(new RegExp(`(?:Employee\\s*Name|Salary\\s*statement)\\s*[:\\-]?\\s*([A-Za-z][A-Za-z.\\s]{2,50}?)${stopRe}`, 'i')),
-        desig: findMeta(new RegExp(`Designation\\s*[:\\-]?\\s*([^\\n]{2,60}?)${stopRe}`, 'i')),
+        desig: desigFound,
         pran: findMeta(/(?:GPF\s*\/\s*PRAN|PRAN|GPF)\s*(?:No\.?)?\s*[:\-]?\s*([A-Z0-9]{6,20})/i),
         pan: findMeta(/PAN\s*(?:No\.?)?\s*[:\-]?\s*([A-Z]{5}\d{4}[A-Z])/i) || findMeta(/PAN\s*(?:No\.?)?\s*[:\-]?\s*([A-Z0-9]{8,12})/i),
         office: officeRaw,
-        department: findMeta(new RegExp(`(?:Current\\s*)?Department\\s*[:\\-]?\\s*([^\\n]{2,60}?)${stopRe}`, 'i')),
-        treasury: distMatch ? distMatch[1].trim().toUpperCase() : ''
+        department: deptFound || (/Education|School\s*Teacher/i.test(officeRaw + ' ' + desigFound) ? 'EDUCATION DEPARTMENT OF BIHAR' : ''),
+        treasury: distMatch ? distMatch[1].trim().toUpperCase() : '',
+        doj: findMeta(/(?:\bD\.?\s*O\.?\s*J\.?|Date\s*of\s*Joining)\s*[:\-]?\s*([0-9]{1,2}[-\/][0-9]{1,2}[-\/][0-9]{2,4})/i),
+        dor: findMeta(/Date\s*of\s*Retirement\s*[:\-]?\s*([0-9]{1,2}[-\/][0-9]{1,2}[-\/][0-9]{2,4})/i),
+        dob: findMeta(/(?:Date\s*of\s*Birth|\bD\.?\s*O\.?\s*B\.?)\s*[:\-]?\s*([0-9]{1,2}[-\/][0-9]{1,2}[-\/][0-9]{2,4})/i),
+        gender: findMeta(/\bGender\s*[:\-]?\s*(Male|Female|M|F)\b/i),
+        payLevel: findMeta(/(?:Pay\s*)?Level\s*[:\-]?\s*([A-Za-z0-9-]+)/i),
+        grade: findMeta(new RegExp(`Grade\\s*[:\\-]?\\s*([A-Za-z\\s]{2,50}?)${stopRe}`, 'i')),
+        service: findMeta(new RegExp(`Service\\s*Type\\s*[:\\-]?\\s*([A-Za-z.\\s()]{2,50}?)${stopRe}`, 'i')),
+        bankName: findMeta(new RegExp(`Bank\\s*Name\\s*[:\\-]?\\s*([A-Za-z0-9\\s]{2,40}?)${stopRe}`, 'i')),
+        bankAc: findMeta(/Bank\s*A\/C\s*[:\-]?\s*(\d{6,22})/i),
+        ifsc: findMeta(/IFSC\s*Code\s*[:\-]?\s*([A-Z0-9]{11})/i)
       };
 
       // Infer FY from filename if present (e.g., 2024-25.pdf)
@@ -1215,6 +1292,8 @@
 
       document.getElementById('slipStatus').classList.add('hidden');
       document.getElementById('tdsImportStatus').classList.add('hidden');
+      const aStat = document.getElementById('assetsImportStatus');
+      if (aStat) aStat.classList.add('hidden');
       document.getElementById('globalSyncBanner').classList.add('hidden');
       setSlipMode('single');
       renderBankLoanInputs();
@@ -1346,40 +1425,80 @@
       }
     });
 
+    function computeAgeFromDob(dobStr) {
+      const m = String(dobStr || '').match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})$/);
+      if (!m) return '';
+      let y = parseInt(m[3], 10);
+      if (y < 100) y += y > 40 ? 1900 : 2000;
+      const mo = parseInt(m[2], 10) - 1;
+      const d = parseInt(m[1], 10);
+      const today = new Date();
+      let age = today.getFullYear() - y;
+      if (today.getMonth() < mo || (today.getMonth() === mo && today.getDate() < d)) age--;
+      return (age >= 18 && age <= 75) ? String(age) : '';
+    }
+
     function syncEmployeeMetaToAllTabs(meta) {
-      if (!meta) return;
+      if (!meta) return 0;
+      let count = 0;
       if (meta.empName) {
         document.getElementById('sName').value = meta.empName;
         document.getElementById('tEmpName').value = meta.empName;
         document.getElementById('aName').value = meta.empName;
+        count++;
       }
-      if (meta.empCode) document.getElementById('sEmpId').value = meta.empCode;
+      if (meta.empCode) { document.getElementById('sEmpId').value = meta.empCode; count++; }
       if (meta.desig) {
         document.getElementById('sDesig').value = meta.desig;
         document.getElementById('tEmpDesig').value = meta.desig;
         document.getElementById('aDesig').value = meta.desig;
+        count++;
       }
       if (meta.office) {
         document.getElementById('sOffice').value = meta.office;
-        if (!document.getElementById('aPlace').value) document.getElementById('aPlace').value = meta.office;
-        if (!document.getElementById('tSchool').value) document.getElementById('tSchool').value = meta.office;
+        if (!document.getElementById('aPlace').value.trim()) document.getElementById('aPlace').value = meta.office;
+        if (!document.getElementById('tSchool').value.trim()) document.getElementById('tSchool').value = meta.office;
+        count++;
       }
       if (meta.treasury) {
         document.getElementById('tTreasury').value = meta.treasury;
-        if (!document.getElementById('aDist').value) document.getElementById('aDist').value = meta.treasury;
+        if (!document.getElementById('aDist').value.trim()) document.getElementById('aDist').value = meta.treasury;
+        count++;
       }
       if (meta.department) {
-        document.getElementById('aDept').value = meta.department.toUpperCase();
+        if (!document.getElementById('aDept').value.trim() || !/EDUCATION DEPARTMENT OF BIHAR/i.test(meta.department)) {
+          document.getElementById('aDept').value = meta.department.toUpperCase();
+        }
+        count++;
       }
       if (meta.pran) {
         document.getElementById('sPran').value = meta.pran;
         document.getElementById('tPran').value = meta.pran;
         document.getElementById('aPran').value = meta.pran;
+        count++;
       }
       if (meta.pan) {
         document.getElementById('sPan').value = meta.pan;
         document.getElementById('tEmpPan').value = meta.pan;
         document.getElementById('aPan').value = meta.pan;
+        count++;
+      }
+      if (meta.dob) {
+        const dobNorm = meta.dob.replace(/-/g, '/');
+        document.getElementById('aDob').value = dobNorm;
+        if (!document.getElementById('aAge').value.trim()) {
+          const calcAge = computeAgeFromDob(dobNorm);
+          if (calcAge) document.getElementById('aAge').value = calcAge;
+        }
+        count++;
+      }
+      if (meta.gender) {
+        const gCode = /^f/i.test(meta.gender) ? 'F' : 'M';
+        document.getElementById('aGender').value = gCode;
+        count++;
+      }
+      if (meta.payLevel && !document.getElementById('tPayLevel').value.trim()) {
+        document.getElementById('tPayLevel').value = meta.payLevel;
       }
       if (meta.grade) document.getElementById('sGrade').value = meta.grade;
       if (meta.doj) document.getElementById('sDoj').value = meta.doj;
@@ -1388,6 +1507,10 @@
       if (meta.bankName) document.getElementById('sBankName').value = meta.bankName;
       if (meta.bankAc) document.getElementById('sBankAc').value = meta.bankAc;
       if (meta.ifsc) document.getElementById('sIfsc').value = meta.ifsc;
+      if (meta.days) document.getElementById('sDays').value = meta.days;
+      if (meta.paid) document.getElementById('sPaid').value = meta.paid;
+      if (meta.lwp !== undefined && meta.lwp !== '') document.getElementById('sLwp').value = meta.lwp;
+      return count;
     }
 
     function updateTdsPeriodFromRows(rows) {
@@ -1408,10 +1531,18 @@
       }
     }
 
+    function hasAnyEmployeeData() {
+      return hasLoadedSalaryData()
+        || !!val('aName').trim()
+        || !!val('sName').trim()
+        || !!val('aPran').trim()
+        || !!val('aPan').trim();
+    }
+
     async function processPdfsAllTabs(fileList, sourceTab = 'master') {
       const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.pdf'));
       if (!files.length) return;
-      let importedMonths = 0, lastSlip = null, lastRowForCalc = null;
+      let importedMonths = 0, metaSyncedCount = 0, lastSlip = null, lastRowForCalc = null;
       let autoSwitchedNote = '';
 
       for (const file of files) {
@@ -1432,14 +1563,24 @@
             pan: annResult.info.pan,
             office: annResult.info.office,
             department: annResult.info.department,
-            treasury: annResult.info.treasury
+            treasury: annResult.info.treasury,
+            doj: annResult.info.doj,
+            dor: annResult.info.dor,
+            dob: annResult.info.dob,
+            gender: annResult.info.gender,
+            payLevel: annResult.info.payLevel,
+            grade: annResult.info.grade,
+            service: annResult.info.service,
+            bankName: annResult.info.bankName,
+            bankAc: annResult.info.bankAc,
+            ifsc: annResult.info.ifsc
           };
         }
 
         // AUTO-ISOLATION: Detect if this PDF belongs to a DIFFERENT person!
         const incomingKey = getPersonKeyFromMeta(incomingMeta);
         const existingKey = getCurrentLoadedPersonKey();
-        if (incomingKey && existingKey && incomingKey !== existingKey && hasLoadedSalaryData()) {
+        if (incomingKey && existingKey && incomingKey !== existingKey && hasAnyEmployeeData()) {
           saveCurrentEntryToList(true);
           resetAllDataClean(false);
           autoSwitchedNote = ` (Detected new employee — previous person's data was auto-saved to "Saved" so data never mixes!)`;
@@ -1455,19 +1596,19 @@
             lastSlip = slip;
             lastRowForCalc = slip;
             importedMonths++;
-            syncEmployeeMetaToAllTabs(slip);
+            metaSyncedCount += syncEmployeeMetaToAllTabs(slip);
             upsertSlipMonth({
               monthFull: slip.monthFull, monthShort: slip.monthShort,
               basic: slip.basic, hra: slip.hra, da: slip.da, med: slip.med,
               nps: slip.nps, gis: slip.gis, otherDed: slip.otherDed
             });
             const idx = tdsRows.findIndex(r => r.month.toLowerCase() === slip.monthShort.toLowerCase());
-            const rowObj = { month: slip.monthShort, basic: slip.basic, da: slip.da, hra: slip.hra, med: slip.med, ta: 0, daTa: 0, other: 0, nps: slip.nps, gis: slip.gis, ptax: slip.ptax, hba: 0, tds: slip.tds };
+            const rowObj = { month: slip.monthShort, basic: slip.basic, da: slip.da, hra: slip.hra, med: slip.med, ta: slip.ta || 0, daTa: 0, other: 0, nps: slip.nps, gis: slip.gis, ptax: slip.ptax, hba: 0, tds: slip.tds };
             if (idx >= 0) tdsRows[idx] = rowObj;
             else tdsRows.splice(tdsRows.length - 1, 0, rowObj);
           }
         } else if (annResult && annResult.rows.length) {
-          syncEmployeeMetaToAllTabs(incomingMeta);
+          metaSyncedCount += syncEmployeeMetaToAllTabs(incomingMeta);
           const arr = annResult.arrearTotals;
           tdsRows = [
             ...annResult.rows,
@@ -1485,6 +1626,8 @@
               importedMonths++;
             }
           });
+        } else if (incomingMeta) {
+          metaSyncedCount += syncEmployeeMetaToAllTabs(incomingMeta);
         }
       }
 
@@ -1517,8 +1660,8 @@
         if (lastRowForCalc.gis > 0) document.getElementById('cGis').value = lastRowForCalc.gis;
       }
 
-      if (importedMonths > 0) {
-        updateTdsPeriodFromRows(tdsRows);
+      if (importedMonths > 0 || metaSyncedCount > 0) {
+        if (importedMonths > 0) updateTdsPeriodFromRows(tdsRows);
         updateCalc();
         if (slipMonths.length > 1) setSlipMode('multi');
         else renderSlip();
@@ -1526,7 +1669,9 @@
         renderTax();
         renderAssets();
 
-        const msg = `Synced ${importedMonths} month(s) from ${files.length} PDF(s) across ALL tabs!${autoSwitchedNote}`;
+        const msg = importedMonths > 0
+          ? `Synced ${importedMonths} month(s) and all available employee details from ${files.length} PDF(s) across ALL tabs!${autoSwitchedNote}`
+          : `Fetched available employee details from ${files.length} PDF(s) across ALL tabs!${autoSwitchedNote}`;
         const gb = document.getElementById('globalSyncBanner');
         document.getElementById('globalSyncMsg').textContent = msg;
         gb.classList.remove('hidden');
@@ -1537,6 +1682,10 @@
         } else if (sourceTab === 'tds') {
           const st = document.getElementById('tdsImportStatus');
           st.classList.remove('hidden'); st.textContent = msg;
+        } else if (sourceTab === 'assets') {
+          const st = document.getElementById('assetsImportStatus');
+          st.classList.remove('hidden');
+          st.textContent = msg + ' Existing asset/loan/family entries for the same employee were preserved.';
         }
       } else {
         alert('Could not detect Bihar HRMS Pay-Slip or Annual Statement data in the selected PDF(s).');
@@ -1555,6 +1704,13 @@
     slipPdfInput.addEventListener('change', async (e) => {
       await processPdfsAllTabs(e.target.files, 'slip');
       slipPdfInput.value = '';
+    });
+
+    const assetsPdfInput = document.getElementById('assetsPdfInput');
+    document.getElementById('btnUploadAssetsPdf').addEventListener('click', () => assetsPdfInput.click());
+    assetsPdfInput.addEventListener('change', async (e) => {
+      await processPdfsAllTabs(e.target.files, 'assets');
+      assetsPdfInput.value = '';
     });
 
     function renderSlip() {
@@ -3176,8 +3332,56 @@
     const AUTH_ACCOUNTS_KEY = 'btp_accounts_v2';
     const AUTH_SESSION_KEY = 'btp_current_user_v2';
     const AUTH_TOKEN_KEY = 'btp_auth_token_v2';
+    const GUEST_MODE_KEY = 'btp_guest_mode_v1';
+    const LOCAL_USER_DATA_PREFIX = 'btp_local_user_data_v1_';
     let pendingLocalLoginOtp = null;
     let pendingLocalResetOtp = null;
+
+    function isGuestMode() {
+      try { return sessionStorage.getItem(GUEST_MODE_KEY) === '1'; } catch (e) { return false; }
+    }
+    function setGuestMode(flag) {
+      try {
+        if (flag) sessionStorage.setItem(GUEST_MODE_KEY, '1');
+        else sessionStorage.removeItem(GUEST_MODE_KEY);
+      } catch (e) {}
+    }
+    function getStoredAuthUser() {
+      try { return JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null'); } catch (e) { return null; }
+    }
+    function saveLocalUserSnapshot(userId) {
+      const uid = normId(userId);
+      if (!uid) return;
+      try {
+        localStorage.setItem(
+          LOCAL_USER_DATA_PREFIX + uid,
+          JSON.stringify({ state: collectState(), savedEntries: getSavedEntries() })
+        );
+      } catch (e) {}
+    }
+    function restoreLocalUserSnapshot(userId) {
+      const uid = normId(userId);
+      if (!uid) return false;
+      try {
+        const raw = localStorage.getItem(LOCAL_USER_DATA_PREFIX + uid);
+        if (!raw) return false;
+        const snap = JSON.parse(raw);
+        if (snap.state) applyState(snap.state);
+        if (snap.savedEntries && typeof snap.savedEntries === 'object') setSavedEntries(snap.savedEntries);
+        renderBankLoanInputs();
+        renderFinLoanInputs();
+        setSlipMode(slipMode || 'single');
+        updateCalc(); renderTdsEditor(); renderTax(); renderAssets();
+        return true;
+      } catch (e) { return false; }
+    }
+    function showLoggedOutBanner(text) {
+      const el = document.getElementById('loggedOutBanner');
+      if (!el) return;
+      if (!text) { el.classList.add('hidden'); return; }
+      el.textContent = text;
+      el.classList.remove('hidden');
+    }
 
     function getApiBase() {
       const saved = (localStorage.getItem(API_BASE_STORAGE_KEY) || '').trim();
@@ -3212,7 +3416,9 @@
       let data = {};
       try { data = await res.json(); } catch (e) {}
       if (!res.ok) {
-        throw new Error(data.detail || data.message || `Server error (${res.status})`);
+        const err = new Error(data.detail || data.message || `Server error (${res.status})`);
+        err.status = res.status;
+        throw err;
       }
       return data;
     }
@@ -3244,6 +3450,7 @@
 
     function refreshCloudBadge() {
       const badge = document.getElementById('cloudStatusBadge');
+      const gateBadge = document.getElementById('gateCloudStatus');
       const hint = document.getElementById('authModeHint');
       const syncBtns = document.getElementById('cloudSyncBtns');
       const base = getApiBase();
@@ -3251,21 +3458,39 @@
       if (base) {
         badge.className = 'font-semibold text-emerald-700';
         badge.textContent = '🟢 Cloud Server Connected';
+        if (gateBadge) {
+          gateBadge.className = 'font-semibold text-emerald-700';
+          gateBadge.textContent = '🟢 Cloud Server Connected';
+        }
         hint.textContent = `Connected to ${base} — accounts & Email OTP work across all devices.`;
         syncBtns.classList.remove('hidden');
       } else {
         badge.className = 'font-semibold text-amber-700';
         badge.textContent = '🟡 Local Mode (Same Device Only)';
+        if (gateBadge) {
+          gateBadge.className = 'font-semibold text-amber-700';
+          gateBadge.textContent = '🟡 Local Mode (Same Device Only)';
+        }
         hint.textContent = 'Click "Configure Cloud Server" above to enable cross-device login & real Email OTP.';
         syncBtns.classList.add('hidden');
       }
     }
 
+    function updateAppScreenVisibility(user) {
+      const loggedOutEl = document.getElementById('loggedOutScreen');
+      const headerEl = document.getElementById('portalHeader');
+      const mainEl = document.getElementById('portalMain');
+      const showPortal = Boolean(user) || isGuestMode();
+      if (loggedOutEl) loggedOutEl.classList.toggle('hidden', showPortal);
+      if (headerEl) headerEl.classList.toggle('hidden', !showPortal);
+      if (mainEl) mainEl.classList.toggle('hidden', !showPortal);
+    }
+
     function refreshAuthUI() {
       refreshCloudBadge();
-      let user = null;
-      try { user = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null'); } catch (e) {}
+      const user = getStoredAuthUser();
       if (user) {
+        setGuestMode(false);
         document.getElementById('authUserLabel').textContent = user.name || user.userId;
         document.getElementById('authCurrentName').textContent = user.name || user.userId;
         document.getElementById('authCurrentId').textContent = `User ID: ${user.userId}` + (user.email ? ` • Email: ${user.email}` : '');
@@ -3276,6 +3501,7 @@
         document.getElementById('authLoggedInBox').classList.add('hidden');
         document.getElementById('authFormsBox').classList.remove('hidden');
       }
+      updateAppScreenVisibility(user);
     }
 
     function setLoggedInUser(user, token = '') {
@@ -3371,15 +3597,75 @@
     document.getElementById('btnCloseAuth').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
     document.getElementById('btnAuthClose2').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
 
+    function openAuthModalOnTab(tab, showServerBox = false) {
+      refreshAuthUI();
+      document.getElementById('cloudSyncActionMsg').classList.add('hidden');
+      switchAuthTab(tab || 'login');
+      const cfg = document.getElementById('serverCfgBox');
+      if (cfg) cfg.classList.toggle('hidden', !showServerBox);
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    document.getElementById('btnGateLogin').addEventListener('click', () => openAuthModalOnTab('login', false));
+    document.getElementById('btnGateOtp').addEventListener('click', () => openAuthModalOnTab('otp', false));
+    document.getElementById('btnGateSignup').addEventListener('click', () => openAuthModalOnTab('signup', false));
+    document.getElementById('btnGateReset').addEventListener('click', () => openAuthModalOnTab('reset', false));
+    document.getElementById('btnGateServerCfg').addEventListener('click', () => openAuthModalOnTab('login', true));
+    document.getElementById('btnContinueGuest').addEventListener('click', () => {
+      setGuestMode(true);
+      refreshAuthUI();
+      switchTab('calc');
+    });
+
     document.getElementById('btnAuthLogout').addEventListener('click', async () => {
-      if (isCloudMode() && getAuthToken()) {
-        try { await apiCall('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+      const btn = document.getElementById('btnAuthLogout');
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Saving & Logging out...';
+      const curUser = getStoredAuthUser();
+      let syncedBeforeLogout = false;
+      try {
+        if (isCloudMode() && getAuthToken()) {
+          try {
+            await apiCall('/api/data', {
+              method: 'POST',
+              body: JSON.stringify({ state: collectState(), savedEntries: getSavedEntries() })
+            });
+            syncedBeforeLogout = true;
+          } catch (e) {}
+          try { await apiCall('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+        } else if (curUser && curUser.userId) {
+          saveLocalUserSnapshot(curUser.userId);
+          syncedBeforeLogout = true;
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
       }
+
+      // Clear session, token, guest flag & active screen data so previous user's data is never shown after logout
       localStorage.removeItem(AUTH_SESSION_KEY);
       localStorage.removeItem(AUTH_TOKEN_KEY);
-      refreshAuthUI();
+      setGuestMode(false);
+      setSavedEntries({});
+      resetAllDataClean(true);
+      try { localStorage.removeItem(SAVED_ENTRIES_KEY); } catch (e) {}
+
+      // Clear sensitive input boxes in auth modal
+      ['loginPass', 'otpLoginCode', 'resetOtpCode', 'resetNewPass'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+
+      document.getElementById('authModal').classList.add('hidden');
+      switchTab('calc');
       switchAuthTab('login');
-      showAuthMsg('You have been logged out.');
+      showLoggedOutBanner(
+        syncedBeforeLogout
+          ? 'You have been logged out safely. Your latest data & saved entries were synced before sign-out.'
+          : 'You have been logged out safely. Sign in below to access your account.'
+      );
+      refreshAuthUI();
     });
 
     // Sign Up (Name + User ID + Email + Password)
@@ -3432,7 +3718,10 @@
             method: 'POST',
             body: JSON.stringify({ identifier, password })
           });
+          resetAllDataClean(false);
+          setSavedEntries({});
           setLoggedInUser(res.user, res.token);
+          showLoggedOutBanner('');
           await pullDataFromCloud(true);
           document.getElementById('authModal').classList.add('hidden');
           const gb = document.getElementById('globalSyncBanner');
@@ -3447,7 +3736,11 @@
       const acc = findLocalAccount(identifier);
       if (!acc) return showAuthMsg('Account not found on this device. Connect your Cloud Server URL above for cross-device login, or Sign Up.', true);
       if (acc.password !== password) return showAuthMsg('Incorrect password. Try Email OTP or Reset Password.', true);
+      resetAllDataClean(false);
+      setSavedEntries({});
       setLoggedInUser(acc);
+      showLoggedOutBanner('');
+      restoreLocalUserSnapshot(acc.userId);
       document.getElementById('authModal').classList.add('hidden');
     }
     document.getElementById('btnDoLogin').addEventListener('click', doPasswordLogin);
@@ -3492,7 +3785,10 @@
             method: 'POST',
             body: JSON.stringify({ identifier, otp })
           });
+          resetAllDataClean(false);
+          setSavedEntries({});
           setLoggedInUser(res.user, res.token);
+          showLoggedOutBanner('');
           await pullDataFromCloud(true);
           document.getElementById('otpVerifyBox').classList.add('hidden');
           document.getElementById('otpLoginCode').value = '';
@@ -3513,7 +3809,11 @@
       const acc = findLocalAccount(pendingLocalLoginOtp.userId);
       pendingLocalLoginOtp = null;
       if (acc) {
+        resetAllDataClean(false);
+        setSavedEntries({});
         setLoggedInUser(acc);
+        showLoggedOutBanner('');
+        restoreLocalUserSnapshot(acc.userId);
         document.getElementById('otpVerifyBox').classList.add('hidden');
         document.getElementById('authModal').classList.add('hidden');
       }
@@ -3594,9 +3894,15 @@
         const res = await apiCall('/api/auth/me', { method: 'GET' });
         if (res.user) setLoggedInUser(res.user);
       } catch (e) {
-        localStorage.removeItem(AUTH_SESSION_KEY);
-        localStorage.removeItem(AUTH_TOKEN_KEY);
-        refreshAuthUI();
+        // Only sign out if server explicitly rejects token (401); ignore transient cold-start network errors
+        if (e && e.status === 401) {
+          localStorage.removeItem(AUTH_SESSION_KEY);
+          localStorage.removeItem(AUTH_TOKEN_KEY);
+          setSavedEntries({});
+          resetAllDataClean(true);
+          showLoggedOutBanner('Your session expired. Please sign in again.');
+          refreshAuthUI();
+        }
       }
     }
 
